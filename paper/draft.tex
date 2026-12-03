@@ -54,8 +54,8 @@ grows with the number of photons in that resonator. The supplied calibration nod
 spectroscopy versus power (02b) or from the assignment fidelity (08b). Neither tests whether the drive itself excites the
 transmon or leaves a state that persists after the measurement, which matters whenever readout is repeated, as in reset or
 error correction. This work measures where strong readout starts to excite the qubit, what it leaves behind, and how long
-that lasts. New beyond the supplied nodes are these sequences, an analysis of the remaining population against a cascade
-model, and the margin between the calibrated amplitude and the threshold.
+that lasts. New beyond the supplied nodes are these sequences, a cascade analysis of the remaining population,
+and the margin between the calibrated readout and the threshold.
 
 \subsection{Dispersive readout and why more power looks better}
 In the dispersive regime each qubit state shifts the resonator frequency by $\pm\chi$, and a drive at $\omega_d$ with
@@ -85,9 +85,8 @@ n_\mathrm{crit}=\left(\frac{\delta}{2g}\right)^2,\qquad
 \chi=\frac{g^2\,\alpha_q}{\delta(\delta+\alpha_q)},\quad \delta=\omega_q-\omega_r ,
 \label{eq:ncrit}
 \end{equation}
-where $\alpha_q$ is the anharmonicity~\cite{Koch2007}. The second relation assumes harmonic matrix elements and gives
-$g/2\pi=42$\,MHz; the full transmon spectrum ($|n_{12}/n_{01}|^2=1.88$, not 2) gives 38\,MHz and $n_\mathrm{crit}=296$
-(Appendix~\ref{app:analysis}).
+where $\alpha_q$ is the anharmonicity~\cite{Koch2007}. With harmonic matrix elements the second relation gives
+$g/2\pi=42$\,MHz; the full transmon spectrum gives 38\,MHz and $n_\mathrm{crit}=296$ (Appendix~\ref{app:analysis}).
 Measurement-induced state transitions push the transmon out of the two-level subspace at specific photon numbers, set by
 level crossings in the driven transmon--resonator ladder~\cite{Sank2016} and sensitive to offset charge~\cite{Khezri2023}.
 With the full cosine potential this is ``transmon ionization'', an escape from the confining potential through
@@ -153,15 +152,22 @@ readout & 2\,$\mu$s, $-36.7$\,dBm & $\bar n_g$, $\bar n_e$ at $a=1$ & $357\pm11\
 \end{table}
 
 \subsection{Sequences}
-All sequences share one structure, following the stimulation sequence of Wang \textit{et al.}~\cite{Wang2026}: the
-transmon is prepared in $|g\rangle$ or $|e\rangle$, a 2\,$\mu$s resonator pulse of amplitude $a$ at offset $\Delta$ is
-applied, and after a wait $t\geq3\,\mu$s (about $11/\kappa$, enough to empty the resonator) the state is read with the
-calibrated readout. Without the multitone readout of Ref.~\cite{Wang2026}, an optional $\pi$ pulse before the readout
-separates $|e\rangle$ from the levels above it. One QUAlibrate node runs them all (Sec.~\ref{sec:repro}).
+The experiments follow the stimulation sequence of Wang \textit{et al.}~\cite{Wang2026} [Fig.~\ref{fig:seq}(a)]: from
+$|g\rangle$ or $|e\rangle$, a 2\,$\mu$s resonator pulse of amplitude $a$ at offset $\Delta$, a wait $t\geq3\,\mu$s (about
+$11/\kappa$, enough to empty the resonator), and the calibrated readout. Without the multitone readout of
+Ref.~\cite{Wang2026}, an optional $\pi$ pulse before the readout separates $|e\rangle$ from the levels above it. One
+QUAlibrate node runs all of them (Sec.~\ref{sec:repro}).
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figs/fig0_sequence.pdf}
+\caption{Pulse sequences, not to scale; dashed: optional $\pi$ pulses. (a) Stimulation sequence; for spectroscopy the
+readout becomes a weak probe at $f$. (b) ac-Stark Ramsey for the photon number. (c) Prepared $|f\rangle$, read three ways.}
+\label{fig:seq}
+\end{figure}
 
 \subsection{Photon-number calibration}\label{sec:stark}
-The photon number is calibrated with an ac-Stark Ramsey sequence~\cite{Schuster2005}: $x_{90}$, a resonator pulse of
-amplitude $a$ at the readout frequency, a 3\,$\mu$s ring-down, and $x_{90}$ with a swept phase. The ratio
+The photon number is calibrated with an ac-Stark Ramsey sequence~\cite{Schuster2005} [Fig.~\ref{fig:seq}(b)], with the
+resonator pulse at the readout frequency and the phase of the second $x_{90}$ swept. The ratio
 $r(a)=c(a)/c(0)$ of the complex Ramsey amplitudes removes the detuning, the $T_2^*$ decay, and the contrast. While the resonator is driven, the qubit coherence picks up a
 phase $\theta$ and decays by $D$, set by the two coherent fields of Eq.~(\ref{eq:disp})~\cite{Gambetta2006}:
 \begin{equation}
@@ -186,7 +192,7 @@ p_g=\frac{h-S_0}{h-b},\qquad p_e=\frac{h-S_1}{h-b},\qquad p_{>e}=1-p_g-p_e,
 \label{eq:pops}
 \end{equation}
 with $b$ that of prepared $|g\rangle$; the cascade and a $\pi$-immune level that returns directly to $|g\rangle$ are fitted
-to $S_0$ and $S_1$. \textit{Prepared $|f\rangle$:} after an e--f $\pi$ pulse and a wait $t$, three reads (none, $\pi_{ge}$,
+to $S_0$ and $S_1$. \textit{Prepared $|f\rangle$} [Fig.~\ref{fig:seq}(c)]: after an e--f $\pi$ pulse and a wait $t$, three reads (none, $\pi_{ge}$,
 and $\pi_{ef}$ then $\pi_{ge}$) give $p_g$, $p_e$, $p_f$ and the excited-like fraction $h_f$ of $|f\rangle$; the cascade
 predicts a decay rate $\Gamma_f=2/T_1$, all through $|e\rangle$ ($\beta=1$). \textit{Spectroscopy after the pulse:} $|g\rangle$ at 10, 100, and 300\,$\mu$s after a pulse at
 $a=6.8$, fitted with the line shape $S(f)$ of a $|g\rangle$ reference as a mixture of dips,
@@ -194,8 +200,7 @@ $a=6.8$, fitted with the line shape $S(f)$ of a $|g\rangle$ reference as a mixtu
 z(f)=(1-p_e-p_x)\,S(f;f_g)+p_e\,S(f;f_e)+p_x\,S(f;f_x),
 \label{eq:mixture}
 \end{equation}
-or as one dip with free centre, width, and depth. The full transmon spectrum places the dips of levels $k=1$--3 at
-0.51, 0.83, and 1.05--1.10\,MHz below $f_g$ and the bare resonator at 0.98\,MHz (Appendix~\ref{app:analysis}).
+or as one dip with free centre, width, and depth.
 Appendix~\ref{app:analysis} gives the error model and fits. The six jobs used 85\,s of QPU time, plus about 20\,s for the
 prerequisite calibrations (Appendix~\ref{app:device}).
 
@@ -224,7 +229,7 @@ Eq.~(\ref{eq:stark}). Error bars: bootstrap (a, b) and binomial (c).}
 \end{figure}
 
 \subsection{Thresholds versus drive frequency}\label{sec:thr}
-Figure~\ref{fig:thresholds}(b) gives the threshold at seven offsets spanning $\pm1.5\kappa$. It changes by 10.4\,dB across these offsets, so a frequency-independent threshold is excluded:
+Figure~\ref{fig:thresholds}(b) gives the threshold at seven offsets spanning $\pm1.5\kappa$. It changes by 10.4\,dB, so a frequency-independent threshold is excluded:
 $\chi^2=906$ for 6 degrees of freedom, against 14.9 for 5 for Eq.~(\ref{eq:thr}) with $\kappa$ fixed (Appendix~\ref{app:analysis}).
 
 The fitted resonance lies 0.17--0.27\,MHz below the low-power one, further for higher criteria, and this shift has the
@@ -258,8 +263,7 @@ cascade beats the $\pi$-immune level at $a\leq3.3$, the two tie at $a=6.8$, and 
 
 A prepared $|f\rangle$ behaves differently [Fig.~\ref{fig:residual}, right]: it decays at $\Gamma_fT_1=2.06\pm0.25$, with
 $\beta=0.92\pm0.06$ through $|e\rangle$, where $p_e$ peaks at 0.47, as the cascade predicts. $|f\rangle$ reads as excited
-with $h_f=0.99\pm0.02$, more often than $|e\rangle$ ($h=0.93$; Appendix~\ref{app:analysis}). If the higher levels read like $|f\rangle$, Eq.~(\ref{eq:pops}) underestimates $p_e$ at 100\,$\mu$s by about 0.03
-(Appendix~\ref{app:analysis}).
+with $h_f=0.99\pm0.02$, more often than $|e\rangle$ ($h=0.93$; Appendix~\ref{app:analysis}). If the higher levels read like $|f\rangle$, Eq.~(\ref{eq:pops}) underestimates $p_e$ at 100\,$\mu$s by about 0.03.
 \begin{figure}[t]
 \centering
 \includegraphics[width=\linewidth]{figs/fig3_residual.pdf}
