@@ -169,14 +169,13 @@ def fig3():
     fig.tight_layout(); save(fig, "fig3_residual")
 
 
-def fig4(height=1.95, fname="fig4_rivals", pdf=True):
+def fig4(height=2.4, fname="fig4_rivals", pdf=True):
     """Paper version by default; README version taller and PNG only."""
     r4, d4 = report("rivals"), raw("rivals")
     f = np.round(np.arange(-2.5, 1.501, 0.1), 3)
     z = np.reshape(d4["I"], (5, len(f))) + 1j * np.reshape(d4["Q"], (5, len(f)))
     ref = r4["ref_g"]; ff = np.linspace(f[0], f[-1], 400)
     cg = ref["center"]
-    pulls = NUM["level_pulls_mhz"]
     fig, ax = plt.subplots(1, 3, figsize=(W, height), sharey=True)
     for a_, (name, k) in zip(ax, (("after_10", 2), ("after_100", 3), ("after_300", 4))):
         e = r4["after"][name]; m, s = e["mixture"], e["shifted"]
@@ -189,12 +188,7 @@ def fig4(height=1.95, fname="fig4_rivals", pdf=True):
         sh = tc.notch(ff, C, ref["tau_us"], s["depth"], ref["phi"], s["center"], s["kappa"])
         a_.plot(ff - cg, np.abs(sh) * 1e3, "--", color=ORANGE, lw=1.2, label="one shifted dip")
         a_.axvline(m["f_x"] - cg, color=BLUE, lw=0.6, ls=":")
-        p2, p3, pb = pulls["2"]["median"], pulls["3"]["median"], pulls["bare"]["median"]
-        for x_, s_, xt in ((p3, "$k$=3", p3 - 0.42), (pb, "bare", pb), (p2, "$k$=2", p2 + 0.42)):
-            a_.plot([x_] * 2, [0.090, 0.097], color=INK2, lw=0.9)             # computed dips, at the bottom edge
-            a_.annotate(s_, xy=(x_, 0.097), xytext=(xt, 0.103), fontsize=6, color=INK2, ha="center", va="bottom",
-                        arrowprops=dict(arrowstyle="-", lw=0.5, color=INK2, shrinkA=0, shrinkB=0))
-        a_.set_title(f"{e['delay_us']} $\\mu$s after the pulse\n$\\chi^2$: {m['chi2']:.0f} (mixture) / {s['chi2']:.0f} (one dip)", fontsize=6.5, pad=7)
+        a_.set_title(f"{e['delay_us']} $\\mu$s after the pulse\n$\\chi^2$: {m['chi2']:.0f} (mixture) / {s['chi2']:.0f} (one dip)", fontsize=6.5, pad=4)
         a_.set_xlabel("$f-f_g$ (MHz)")
     ax[0].set_ylabel("$|S|$ (a.u.)"); ax[0].set_ylim(0.09, 0.25)
     h_, l_ = ax[2].get_legend_handles_labels()
