@@ -1,0 +1,6 @@
+__pycache__/
+.DS_Store
+# course handouts and private notes
+*拷貝.pdf
+FINAL_PROJECT.md
+abstract/
