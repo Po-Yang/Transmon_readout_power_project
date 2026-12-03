@@ -25,13 +25,13 @@ that points its calibration library here and keeps the same state, then select i
 ```toml
 # ~/.qualibrate/projects/final_project/config.toml
 [qualibrate.storage]
-location = "/path/to/python_Qolab/final_project_tests/out/qualibrate_storage"
+location = "/path/to/final_project_tests/out/qualibrate_storage"
 
 [qualibrate.calibration_library]
-folder = "/path/to/python_Qolab/final_project_tests/node"
+folder = "/path/to/final_project_tests/node"
 
 [quam]
-state_path = "/path/to/python_Qolab/qolab-start/qualibration_graphs/superconducting/calibrations/1Q_calibrations/quam_state"
+state_path = "/path/to/qolab-start/qualibration_graphs/superconducting/calibrations/1Q_calibrations/quam_state"
 ```
 
 In the interface there is no RUN prompt: the ledger in `out/<job>/token_ledger.json` is the guard, refusing any job
