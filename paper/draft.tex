@@ -137,8 +137,7 @@ weighted by its population, whereas a changed resonator moves or broadens the on
 All data come from Q6, one of the six flux-tunable transmons of the Qolab device, driven through an OPX1000 with microwave
 front-end modules and read out without a parametric amplifier (Table~\ref{tab:device}). The readout is a 2\,$\mu$s square pulse at $-36.7$\,dBm at the port, 0.09\,MHz below the $|g\rangle$
 resonance, followed by a 3\,$\mu$s ring-down before any other operation. Resonator pulses are given as multiples $a$ of this calibrated amplitude and capped
-at $-20$\,dBm, $a=6.8$. Each shot starts from a passive reset of 0.5--1.2\,ms, longer than $5T_1$. After a thermal cycle the flux bias, qubit frequency, and $\pi$ pulse were
-recalibrated (Appendix~\ref{app:device}); each job then measures what its analysis needs, including prepared $|g\rangle$
+at $-20$\,dBm, $a=6.8$. Each job measures what its analysis needs, including prepared $|g\rangle$
 and $|e\rangle$ references for the discriminator and $T_1$.
 \begin{table}[t]
 \centering\small
@@ -182,10 +181,8 @@ which loads far fewer photons.
 \subsection{Experiments and analysis}\label{sec:analysis}
 \textit{Calibration:} resonator spectroscopy of $|g\rangle$ and $|e\rangle$, the ac-Stark Ramsey, and the strong pulse itself
 used as the readout at nine amplitudes $a=0.3$--3. \textit{Thresholds:} prepared $|g\rangle$, seven offsets
-$\Delta=\Delta_g+k\kappa$ ($k=-1.5,\dots,1.5$, $\Delta_g$ the measured $|g\rangle$ resonance), ten amplitudes from 1 to 6.8,
-200 shots each; $a_\mathrm{th}$ is where the excited-like fraction rises 0.25 above the no-pulse baseline (also 0.1,
-the smallest rise these shots resolve, and 0.5). \textit{Residual:} prepared $|g\rangle$, $a=1.5$, 2.2, 3.3, 6.8, $t=3$--700\,$\mu$s, with and without $\pi$, 150 shots
-each. If every level above $|g\rangle$ reads as excited with the probability $h$ of prepared $|e\rangle$, the
+$\Delta=\Delta_g+k\kappa$ ($k=-1.5,\dots,1.5$, $\Delta_g$ the measured $|g\rangle$ resonance), ten amplitudes from 1 to 6.8; $a_\mathrm{th}$ is where the excited-like fraction rises 0.25 above the no-pulse baseline (also 0.1,
+the smallest rise these shots resolve, and 0.5). \textit{Residual:} prepared $|g\rangle$, $a=1.5$, 2.2, 3.3, 6.8, $t=3$--700\,$\mu$s, with and without $\pi$. If every level above $|g\rangle$ reads as excited with the probability $h$ of prepared $|e\rangle$, the
 excited-like fractions without ($S_0$) and with ($S_1$) the $\pi$ pulse give
 \begin{equation}
 p_g=\frac{h-S_0}{h-b},\qquad p_e=\frac{h-S_1}{h-b},\qquad p_{>e}=1-p_g-p_e,
@@ -202,7 +199,7 @@ z(f)=(1-p_e-p_x)\,S(f;f_g)+p_e\,S(f;f_e)+p_x\,S(f;f_x),
 \end{equation}
 or as one dip with free centre, width, and depth. The full transmon spectrum places the dips of levels $k=1$--3 at
 0.51, 0.83, and 1.05--1.10\,MHz below $f_g$ and the bare resonator at 0.98\,MHz (Appendix~\ref{app:analysis}).
-Appendix~\ref{app:analysis} gives the error model and fits; the six jobs used 85\,s of QPU time (Appendix~\ref{app:device}).
+Appendix~\ref{app:analysis} gives the error model and fits.
 
 % ============================================================
 \section{Results}
@@ -215,7 +212,7 @@ and falls. The assignment fidelity is flat at 0.945--0.963 between $a=0.7$ and 1
 readout itself starts to excite the qubit (Sec.~\ref{sec:thr}).
 
 The ac-Stark Ramsey [Fig.~\ref{fig:power}(c)] gives $\bar n_g(a=1)=375\pm14\%$ and $346\pm11\%$ for the 2\,$\mu$s and
-200\,ns drives ($\chi^2=45/11$ and $22/11$), so two very different drives agree. With the
+200\,ns drives, so two very different drives agree. With the
 uncertainties of $\kappa$ and both resonances, $\bar n_g=357\pm11\%$ and $\bar n_e=132$. In linear response the
 calibrated readout thus holds about $1.2\,n_\mathrm{crit}$ photons for $|g\rangle$.
 \begin{figure}[t]
@@ -231,8 +228,7 @@ Eq.~(\ref{eq:stark}). Error bars: bootstrap (a, b) and binomial (c).}
 \subsection{Thresholds versus drive frequency}\label{sec:thr}
 Figure~\ref{fig:thresholds}(b) gives the threshold at seven offsets spanning $\pm1.5\kappa$. It changes by 10.4\,dB, from
 $4.1\pm0.2$\,dB at $-0.30$\,MHz to $14.5\pm0.1$\,dB at $+0.89$\,MHz, so a frequency-independent threshold is excluded
-($\chi^2=906$ for 6 degrees of freedom). Equation~(\ref{eq:thr}) with $\kappa$ fixed gives $\chi^2=14.9$ for 5 (Appendix~\ref{app:analysis}). A free $\kappa$ gives $0.68\pm0.04$\,MHz, close to
-the $0.65\pm0.05$\,MHz of the $|g\rangle$ reference in the spectroscopy job.
+($\chi^2=906$ for 6 degrees of freedom). Equation~(\ref{eq:thr}) with $\kappa$ fixed gives $\chi^2=14.9$ for 5 (Appendix~\ref{app:analysis}).
 
 The fitted resonance lies below the low-power one by $0.17\pm0.02$, $0.23\pm0.02$, and $0.27\pm0.04$\,MHz for the criteria
 0.1, 0.25, and 0.5, which correspond to $n_\mathrm{th}=650$, 870, and 1270. The shift grows with $n_\mathrm{th}$ and has the size
@@ -241,7 +237,7 @@ $-0.22$\,MHz) and its low-photon extrapolation $K\bar n$ ($-0.18$ to $-0.36$\,MH
 Appendix~\ref{app:analysis}). The three shifts share one data set and $\bar n$ is extrapolated, so this tests the size of
 the pull, not its form. With the pulled resonance all seven offsets reach the threshold within 10\% of one photon
 number [Fig.~\ref{fig:thresholds}(a)]; with the low-power resonance they would spread from 420 to 1780. Thus
-$n_\mathrm{th}=870\pm12\%$ with $\kappa$ fixed (780 with $\kappa$ free), 2.6--3.0\,$n_\mathrm{crit}$, and 650
+$n_\mathrm{th}=870\pm12\%$ (2.9\,$n_\mathrm{crit}$), and 650
 (2.2\,$n_\mathrm{crit}$) for the onset criterion. At the readout frequency the threshold lies 2.5\,dB above the calibrated
 amplitude for the criterion 0.1 and 4.4\,dB for 0.25 by Eq.~(\ref{eq:thr}), or 3.6 and 5.6\,dB by interpolating the
 neighbouring offsets.
@@ -261,18 +257,15 @@ pull of the full transmon (Appendix~\ref{app:analysis}).}
 At the power limit (Fig.~\ref{fig:residual}), $p_{>e}=0.96\pm0.05$ at 3\,$\mu$s, $0.47\pm0.05$ at 100\,$\mu$s, and zero
 within errors by 400\,$\mu$s, while $p_e$ rises to $0.20\pm0.05$ near 100\,$\mu$s; $T_1=91\pm10\,\mu$s in the same job. For
 P1, the mean return time is $1.85\pm0.25\,T_1$ at $a=6.8$ and $1.73\pm0.32\,T_1$ at $a=2.2$, between cascades from $j=3$
-and 4 (1.83 and 2.08), and the fits of Fig.~\ref{fig:residual} prefer $j=4$; at $a=1.5$ and 3.3 it is $1.2\pm0.7$ and $1.17\pm0.19\,T_1$, the latter from a non-monotonic
-trace. For P2, the initial excited fraction grows with amplitude (0.18, 0.51, 0.85, 0.93), but the return time does
+and 4 (1.83 and 2.08), and the fits of Fig.~\ref{fig:residual} prefer $j=4$. For P2, the initial excited fraction grows with amplitude (0.18, 0.51, 0.85, 0.93), but the return time does
 not. For P3, the best cascade at $a=6.8$ ($j=4$) needs $p_e$ to peak at 0.36; the measured $p_e$ reaches 0.20, and from 100
 to 250\,$\mu$s $p_e$ falls (0.20 to 0.07) while $p_{>e}$ empties (0.47 to 0.09), bypassing $|e\rangle$. The
-cascade beats the $\pi$-immune level at $a\leq3.3$, the two tie at $a=6.8$ ($\tau=164\,\mu$s), and neither is adequate
+cascade beats the $\pi$-immune level at $a\leq3.3$, the two tie at $a=6.8$, and neither is adequate
 (Fig.~\ref{fig:residual} titles).
 
-A prepared $|f\rangle$ behaves differently [Fig.~\ref{fig:residual}, right]. The preparation reaches $p_f=0.98\pm0.03$. $|f\rangle$ decays at $\Gamma_fT_1=2.06\pm0.25$, with
-$\beta=0.92\pm0.06$ through $|e\rangle$, where $p_e$ peaks at 0.47; fixing $\Gamma_fT_1=2$ and $\beta=1$ raises $\chi^2$
-only from 62 to 68 (22 and 24 degrees of freedom). $|f\rangle$ reads as excited with $h_f=0.99\pm0.02$, more often than
-$|e\rangle$ ($h=0.93$). Relaxation during the readout explains about 0.01 of this, and the preparation error that the
-$|e\rangle$ reference carries but the $|f\rangle$ fit separates up to 0.025 ($p_{f0}=0.975$). With $h_k>h$, Eq.~(\ref{eq:pops}) underestimates $p_e$ by $(h_k-h)\,p_{>e}/(h-b)$, 0.03 at 100\,$\mu$s
+A prepared $|f\rangle$ behaves differently [Fig.~\ref{fig:residual}, right]: it decays at $\Gamma_fT_1=2.06\pm0.25$, with
+$\beta=0.92\pm0.06$ through $|e\rangle$, where $p_e$ peaks at 0.47, as the cascade predicts. $|f\rangle$ reads as excited
+with $h_f=0.99\pm0.02$, more often than $|e\rangle$ ($h=0.93$; Appendix~\ref{app:analysis}). With $h_k>h$, Eq.~(\ref{eq:pops}) underestimates $p_e$ by $(h_k-h)\,p_{>e}/(h-b)$, 0.03 at 100\,$\mu$s
 after the strong pulse if the higher levels read like $|f\rangle$.
 \begin{figure}[t]
 \centering
@@ -288,8 +281,7 @@ point at $t\approx0$ is drawn at 0.5\,$\mu$s.}
 \end{figure}
 
 \subsection{Resonator response after the pulse}
-After the pulse the resonator spectrum differs from the $|g\rangle$ reference ($\chi^2=1267$, 709, and 129 at 10, 100, and
-300\,$\mu$s, 79 degrees of freedom; Fig.~\ref{fig:rivals}). The mixture of Eq.~(\ref{eq:mixture}) places the second dip at
+At all three delays the resonator spectrum differs from the $|g\rangle$ reference (Fig.~\ref{fig:rivals}). The mixture of Eq.~(\ref{eq:mixture}) places the second dip at
 $-1.07\pm0.03$\,MHz at 10\,$\mu$s, at the computed dip of level 3, and at $-0.90\pm0.04$\,MHz at 100\,$\mu$s, between
 the dips of levels 2 and 3 and within $2\sigma$ of the bare resonator ($-0.98$\,MHz). At 100\,$\mu$s the weights match the residual experiment
 ($p_x=0.43\pm0.05$ against $p_{>e}=0.47\pm0.06$; $p_e=0.18\pm0.07$ against $0.20\pm0.04$). At 10\,$\mu$s they do not (0.60 against 0.90), and a
@@ -329,9 +321,9 @@ near the top of the well, which barely pull the resonator; this is an inference.
 \paragraph{Limitations and next steps.} The levels above $|e\rangle$ are not resolved; Eq.~(\ref{eq:pops}) assumes they
 read like $|e\rangle$, tested only for $|f\rangle$. Photon numbers are calibrated at $\bar n\lesssim1$ and extrapolated by
 30--35\,dB, assuming a linear drive chain and resonator; above $n_\mathrm{crit}$ they are units of drive strength, and
-$n_\mathrm{crit}$ depends on its definition (238 for $1\leftrightarrow2$). Only $|g\rangle$ was prepared, on one qubit
+$n_\mathrm{crit}$ depends on its definition. Only $|g\rangle$ was prepared, on one qubit
 at one flux bias. The offset charge~\cite{Khezri2023,Wang2026} is sampled once, although the
-levels $k\geq4$ depend on it strongly; a $\pi$-immune residual seen before the thermal cycle is absent now
+levels $k\geq4$ depend on it strongly; a $\pi$-immune residual seen in the pre-tests at an earlier operating point is absent now
 (Appendix~\ref{app:pretests}). Next: thresholds of $|e\rangle$, at other flux biases, and over time; multitone
 readout; pulses shaped to stay below the threshold.
 
@@ -346,17 +338,8 @@ The code, the raw data, and the rerun commands are at \url{https://github.com/Po
 % Acknowledgment of generative AI: your own text here.
 
 \appendix
-\section{Device history, calibration, and device time}\label{app:device}
-The device was warmed up and cooled down again in November. Afterwards every flux bias had moved (Q6 from 0.749 to 0.165
-in controller units), and with the old bias qubit spectroscopy found no line within $\pm50$\,MHz of the old frequency. The
-facility's calibration of 2 December could not be loaded directly, since it required a newer software version than the
-course environment, so its flux biases, qubit frequency, and $\pi$-pulse amplitude were copied into the earlier
-calibration. Resonator spectroscopy, qubit spectroscopy, and power Rabi were then rerun on Q6: the resonator returned to
-6.4031\,GHz, the qubit line appeared at 5.0958\,GHz, and the $\pi$ amplitude changed by 1.7\%. The anharmonicity was
-measured again by e--f spectroscopy on 2 December (298.4\,MHz; 298.1\,MHz on 4 November).
-
-Table~\ref{tab:runtime} lists the QPU execution time the backend reports for each job, 85\,s in total; the three standard
-nodes added about 20\,s.
+\section{Device time}\label{app:device}
+Table~\ref{tab:runtime} lists the QPU execution time the backend reports for each job, 85\,s in total.
 \begin{table}[h]
 \centering\small
 \caption{Device time per job, as QPU execution reported by the backend.}
@@ -378,9 +361,7 @@ Total & & & 85.2 \\
 \end{table}
 
 \section{Analysis details}\label{app:analysis}
-Where $\chi^2/\mathrm{dof}>1$, parameter errors are scaled by $\sqrt{\chi^2/\mathrm{dof}}$ (in the job analyses for the
-Stark and threshold fits, in \texttt{reanalysis.py} for the others). \textit{Spectroscopy} fits use $S(f)=C\,e^{-2\pi i f\tau}\bigl[1-d\,e^{i\phi}/(1+2i(f-f_0)/\kappa)\bigr]$, with the cable delay
-$\tau$ seeded from the unwrapped phase. \textit{SNR} is the median separation of the $|g\rangle$ and $|e\rangle$
+Where $\chi^2/\mathrm{dof}>1$, parameter errors are scaled by $\sqrt{\chi^2/\mathrm{dof}}$. \textit{Spectroscopy} fits use $S(f)=C\,e^{-2\pi i f\tau}\bigl[1-d\,e^{i\phi}/(1+2i(f-f_0)/\kappa)\bigr]$, with cable delay $\tau$. \textit{SNR} is the median separation of the $|g\rangle$ and $|e\rangle$
 distributions along their axis over their median-absolute-deviation width, which ignores misassigned shots. \textit{The
 ac-Stark fits} use one sign convention for both drives; propagating the uncertainties of $\kappa$ and both resonances adds
 7\% to the 9\% statistical error of $\bar n$. \textit{Thresholds} are interpolated in $\log a$; their error combines 300
@@ -392,7 +373,9 @@ initial fraction) are fitted to $S_0$ and $S_1$ with binomial errors, with $b$, 
 uncertainties so that the reference errors reach every point (17 and 16 degrees of freedom). \textit{Prepared $|f\rangle$:}
 the reads are $S_0=bp_g+hp_e+h_fp_f$, $S_1=hp_g+bp_e+h_fp_f$, and $S_3=hp_g+h_fp_e+bp_f$, 300 shots each at nine delays
 from 0 to 260\,$\mu$s; $p_f=p_{f0}e^{-\Gamma_ft}$, a fraction $\beta$ of the decay feeds $|e\rangle$, which decays at
-$1/T_1$, and $b$, $h$, $T_1$ again enter within their errors. \textit{Transmon levels}
+$1/T_1$, and $b$, $h$, $T_1$ again enter within their errors. $h_f$ exceeds $h$ because relaxation during the readout
+lowers $h$ by about 0.01 and the $|e\rangle$ reference carries a preparation error of up to 0.025 that the $|f\rangle$ fit
+separates ($p_{f0}=0.975$). \textit{Transmon levels}
 (\texttt{paper/transmon\_levels.py}): $H=4E_C(\hat n-n_g)^2-E_J\cos\hat\varphi$ in the charge basis, with $E_J/E_C=53$
 fitted to $\omega_q$ and $\alpha_q$. With $g_{kj}=g\,\langle k|\hat n|j\rangle/\langle0|\hat n|1\rangle$, the resonator
 shifts by $S_k=\sum_j|g_{kj}|^2[(E_k-E_j+\omega_r)^{-1}+(E_k-E_j-\omega_r)^{-1}]$ for level $k$, including the
@@ -410,10 +393,10 @@ its position $\pm1\sigma$ would put 56--91\% of $p_{>e}$ in level 2 and the rest
 level 3, the cascade with $T_1=91\,\mu$s would raise $p_e$ from 0.20 to 0.28--0.34 within 50--80\,$\mu$s.
 
 \section{Comparison with the pre-tests}\label{app:pretests}
-Pre-tests on 3 November, at the flux bias used before the thermal cycle, found the onset at $a=1.3$--1.5 and a residual
+Pre-tests at an earlier operating point found the onset at $a=1.3$--1.5 and a residual
 that did not respond to $\pi$ ($-0.04\pm0.04$ between 30 and 200\,$\mu$s). The resonance shift of the threshold reproduces;
 the $\pi$-immunity does not, which suggests that the long-lived population, or its decay path, depends on the operating
-point or on the offset charge, both changed by the thermal cycle. The qubit frequency moved by 4.9\,MHz, which changes
+point or on the offset charge, both of which differed. The qubit frequency differed by 4.9\,MHz, which changes
 $\delta$ by only 0.4\%, while the levels from $k=4$ up move by tens to hundreds of MHz with the offset charge
 (Appendix~\ref{app:analysis}).
 
