@@ -12,6 +12,8 @@ Q3  Is it the qubit's state or a change in the environment?
 A low-power spectroscopy of both states fixes the two resonance frequencies and kappa independently.
 """
 import numpy as np
+import pathlib, sys
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "experiments"))
 import common
 
 SPEC_OFFSETS_MHZ = np.arange(-1.6, 1.01, 0.1)

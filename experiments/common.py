@@ -5,13 +5,13 @@ Without --execute nothing connects. With --execute the script asks first, and th
 any job that could take that test past TOKEN_CAP_S, counting failed attempts too.
 
     cd qolab-start
-    .venv/bin/python ../final_project_tests/a_tls_map.py                # no token
-    .venv/bin/python ../final_project_tests/a_tls_map.py --execute      # spends token
+    .venv/bin/python ../final_project_tests/pretests/a_tls_map.py                # no token
+    .venv/bin/python ../final_project_tests/pretests/a_tls_map.py --execute      # spends token
 """
 import argparse, datetime, hashlib, json, pathlib, time
 import numpy as np
 
-ROOT = pathlib.Path(__file__).resolve().parent
+ROOT = pathlib.Path(__file__).resolve().parents[1]            # repository folder
 STATE_DIR = ROOT.parent / "qolab-start/qualibration_graphs/superconducting/calibrations/1Q_calibrations/quam_state"
 OUT = ROOT / "out"
 

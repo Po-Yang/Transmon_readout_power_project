@@ -5,6 +5,8 @@ Each repeat measures two sequences alternately: a plain one, and one with the ze
 in case that sequence, and not the qubit, gave the low value.
 """
 import numpy as np
+import pathlib, sys
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "experiments"))
 import common
 from f_three_questions import exp_fit
 

@@ -15,8 +15,8 @@ Fit: p_f = p_f0 exp(-G_f t); a fraction beta of it goes to e, the rest straight 
 The cascade predicts G_f T1 = 2 and beta = 1.
 
     cd qolab-start
-    .venv/bin/python ../final_project_tests/trace5_fdecay.py                       # no token
-    .venv/bin/python ../final_project_tests/trace5_fdecay.py --execute             # spends token
+    .venv/bin/python ../final_project_tests/experiments/trace5_fdecay.py                       # no token
+    .venv/bin/python ../final_project_tests/experiments/trace5_fdecay.py --execute             # spends token
 """
 import argparse, datetime, json
 import numpy as np

@@ -2,7 +2,7 @@
 
 One QUAlibrate node (`readout_trace.py`) for the six experiments of the PHYS 763 final project. The parameter
 `experiment` selects one of `calib`, `stark`, `thresholds`, `residual`, `rivals`, `fdecay`; the node imports the
-programs and analyses from the `trace*.py` files one folder up and never changes the calibration state.
+programs and analyses from the `trace*.py` files in `../experiments` and never changes the calibration state.
 
 ## From the terminal
 

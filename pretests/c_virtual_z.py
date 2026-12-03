@@ -5,6 +5,8 @@ Y_asym = X Rz(-pi) sends the two states through different poles, so T1 should se
 Y_sym = Rz(pi/2) X Rz(-pi/2) and a physical Y keep them in the equatorial plane, so they should stay together.
 """
 import numpy as np
+import pathlib, sys
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "experiments"))
 import common
 
 COMPILATIONS = ("asym", "sym", "phys")

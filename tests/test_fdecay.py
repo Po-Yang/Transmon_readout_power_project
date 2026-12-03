@@ -2,7 +2,7 @@
 import pathlib, socket, sys, tempfile
 import numpy as np
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "experiments"))
 socket.socket.connect = lambda *a: (_ for _ in ()).throw(AssertionError("network call during an offline test"))
 import common
 import trace5_fdecay as t5

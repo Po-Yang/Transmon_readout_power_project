@@ -8,7 +8,7 @@ import json, pathlib, sys
 import numpy as np
 
 HERE = pathlib.Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE.parent))
+sys.path.insert(0, str(HERE.parent / "experiments"))
 import common
 import trace_common as tc
 import trace1b_stark as jb

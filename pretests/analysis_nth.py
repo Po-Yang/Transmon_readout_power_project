@@ -7,7 +7,7 @@ n_th = eps1^2 a_th^2 / [(2 pi (Delta - Delta0))^2 + (pi kappa)^2], per offset an
 import json, pathlib, sys
 import numpy as np
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "experiments"))
 import common
 import trace_common as tc
 

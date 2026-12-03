@@ -5,6 +5,8 @@ test D was only about 3 real T1. Q6 also gets a pi test: a pi pulse after the st
 |e> back to |g> but leaves one in a higher level alone. Other qubits get the fine power sweep only.
 """
 import numpy as np
+import pathlib, sys
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "experiments"))
 import common
 
 RESET_NS = 500_000

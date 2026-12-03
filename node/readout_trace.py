@@ -5,7 +5,7 @@ from typing import List, Literal, Optional
 import numpy as np
 
 HERE = pathlib.Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE.parent))
+sys.path.insert(0, str(HERE.parent / "experiments"))
 import common                      # noqa: E402
 import h_gef_blobs as hg           # noqa: E402
 import trace1_calib                # noqa: E402
