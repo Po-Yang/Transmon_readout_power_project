@@ -50,17 +50,12 @@ above |e⟩.*
 ## Requirements
 
 The code runs in the environment of `qolab-start` at commit `a0cff53` (quam 0.6.0, quam-builder 0.5.0, qm-qua 1.4.1).
-Clone this repository as `final_project_tests` next to `qolab-start`, and run every command from the `qolab-start`
-folder, so that its virtual environment and calibration state are used:
+The code reads the calibration state from `../qolab-start`, so clone this repository as `final_project_tests` in the
+folder that holds `qolab-start`, and run every command from the `qolab-start` folder so that its virtual environment is
+used:
 
 ```bash
 git clone https://github.com/Po-Yang/Qolab_readout_power_project.git final_project_tests
-```
-
-```
-python_Qolab/
-  qolab-start/
-  final_project_tests/   (this repository)
 ```
 
 ## The QUAlibrate node
