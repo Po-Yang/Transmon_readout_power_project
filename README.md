@@ -29,6 +29,13 @@ at the threshold, between the low-photon Kerr estimate K n̄ and the full-transm
 *Population above |e⟩ (blue) and in |e⟩ (orange) after pulses of amplitude a = 1.5 to 6.8, with the cascade fit
 (dashed) and a π-immune level (green); titles give the χ² of each. Right: a prepared |f⟩, which follows the cascade.*
 
+![Resonator after the pulse](paper/figs/fig4_rivals.png)
+
+*Resonator spectroscopy 10, 100, and 300 µs after a pulse at a = 6.8 (black), with the |g⟩ reference (gray). Blue: the
+|g⟩ dip plus a second dip (dotted line); dashed: one shifted, broadened dip. Ticks: computed dips for levels k = 2 and 3
+and the bare resonator. At 100 µs the second dip lies near the bare resonator, and its weight matches the population
+above |e⟩.*
+
 ## Layout
 
 | Folder | Contents |
