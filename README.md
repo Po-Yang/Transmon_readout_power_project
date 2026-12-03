@@ -22,7 +22,7 @@ pulse leaves behind.
 ![Residual](paper/figs/fig3_residual.png)
 *Populations after pulses of increasing amplitude, and a prepared |f⟩ for comparison.*
 
-![Resonator after the pulse](paper/figs/fig4_rivals.png)
+![Resonator after the pulse](paper/figs/fig4_rivals_tall.png)
 *Resonator spectroscopy 10, 100, and 300 µs after the pulse.*
 
 ## Layout
