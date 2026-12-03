@@ -139,7 +139,7 @@ def fig3():
     r3 = report("residual")
     t = np.array(r3["delays_us"]); tt = np.geomspace(t[0], t[-1], 300)
     A = r3["amps"]
-    fig, ax = plt.subplots(1, len(A) + 1, figsize=(W, 1.74), sharey=True)
+    fig, ax = plt.subplots(1, len(A) + 1, figsize=(W, 1.95), sharey=True)
     for a_, a in zip(ax, A):
         e = r3["per_amp"][str(a)]
         fit = NUM["residual"]["per_amp"][str(a)]["fits_S"]
@@ -151,7 +151,7 @@ def fig3():
         a_.plot(tt, c["R0"] * p[1], "--", color=ORANGE, lw=1, label="cascade, $p_e$")
         a_.plot(tt, d["R0"] * np.exp(-tt / d["tau_us"]), "-", color=AQUA, lw=1, label="$\\pi$-immune level")
         a_.set_xscale("log"); a_.set_xlabel("$t$ ($\\mu$s)")
-        a_.set_title(f"$a$ = {a:.2g}, best $j$ = {c['j']}\ncascade $\\chi^2$ = {c['chi2']:.0f}\n$\\pi$-immune $\\chi^2$ = {d['chi2']:.0f}", fontsize=6.2)
+        a_.set_title(f"$a$ = {a:.2g}", fontsize=7)                     # best j and chi^2 are in the caption
     ax[0].set_ylabel("population"); ax[0].set_ylim(-0.15, 1.12)
     ax[0].legend(loc="upper right", fontsize=5.5, labelspacing=0.2, borderaxespad=0.2)
     fd = report("fdecay")
@@ -164,12 +164,12 @@ def fig3():
         ax[-1].plot(np.maximum(tf, 0.5), pops[key], m, color=c, ms=3, label={"p_f": "$p_f$", "p_e": "$p_e$"}[key])
         ax[-1].plot(tfine, t5.model([pc[n] for n in names], tfine)[idx], "--", color=c, lw=1)
     ax[-1].set_xscale("log"); ax[-1].set_xlabel("$t$ ($\\mu$s)")
-    ax[-1].set_title(f"prepared $|f\\rangle$\n$\\Gamma_fT_1$ = {fd['G_f_T1']:.2f}", fontsize=6.2)
+    ax[-1].set_title("prepared $|f\\rangle$", fontsize=7)
     ax[-1].legend(loc="upper right", fontsize=5.5)
     fig.tight_layout(); save(fig, "fig3_residual")
 
 
-def fig4(height=2.4, fname="fig4_rivals", pdf=True):
+def fig4(height=2.3, fname="fig4_rivals", pdf=True):
     """Paper version by default; README version taller and PNG only."""
     r4, d4 = report("rivals"), raw("rivals")
     f = np.round(np.arange(-2.5, 1.501, 0.1), 3)
@@ -188,7 +188,7 @@ def fig4(height=2.4, fname="fig4_rivals", pdf=True):
         sh = tc.notch(ff, C, ref["tau_us"], s["depth"], ref["phi"], s["center"], s["kappa"])
         a_.plot(ff - cg, np.abs(sh) * 1e3, "--", color=ORANGE, lw=1.2, label="one shifted dip")
         a_.axvline(m["f_x"] - cg, color=BLUE, lw=0.6, ls=":")
-        a_.set_title(f"{e['delay_us']} $\\mu$s after the pulse\n$\\chi^2$: {m['chi2']:.0f} (mixture) / {s['chi2']:.0f} (one dip)", fontsize=6.5, pad=4)
+        a_.set_title(f"{e['delay_us']} $\\mu$s after the pulse", fontsize=7, pad=4)   # chi^2 values are in the caption
         a_.set_xlabel("$f-f_g$ (MHz)")
     ax[0].set_ylabel("$|S|$ (a.u.)"); ax[0].set_ylim(0.09, 0.25)
     h_, l_ = ax[2].get_legend_handles_labels()
