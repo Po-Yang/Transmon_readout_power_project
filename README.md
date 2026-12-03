@@ -3,8 +3,8 @@
 Code and data for the project.  The paper is in `paper/draft.tex`.
 
 Readout power is usually chosen for signal-to-noise ratio, but above some power the readout drive itself excites the
-transmon. Custom QUA sequences on the Qolab platform map where that happens on one transmon (Q6) and what a strong
-pulse leaves behind.
+transmon. Custom QUA sequences map where that happens on one flux-tunable transmon (Q6) and what a strong pulse leaves
+behind.
 
 ## Results
 
@@ -55,7 +55,7 @@ folder that holds `qolab-start`, and run every command from the `qolab-start` fo
 used:
 
 ```bash
-git clone https://github.com/Po-Yang/Qolab_readout_power_project.git final_project_tests
+git clone https://github.com/Po-Yang/Transmon_readout_power_project.git final_project_tests
 ```
 
 ## The QUAlibrate node
