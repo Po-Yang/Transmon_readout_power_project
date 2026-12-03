@@ -39,15 +39,12 @@ Po-Yang Chen
 \textbf{Abstract.} Readout power is usually optimized for signal-to-noise ratio, but where a strong drive starts to
 excite the transmon must be measured on each device. In this paper, custom QUA pulse sequences on the Qolab platform map
 the high-power limits of one transmon. Across seven drive frequencies, the threshold at which the ground state starts to
-read as excited follows a Lorentzian of the resonator linewidth whose centre the photons pull as the transmon nonlinearity predicts, excluding a
-frequency-independent threshold. In linear-response units the onset lies at $\bar n\approx650$
-(2.2\,$n_\mathrm{crit}$), 2.5--3.6\,dB above the calibrated readout for a prepared $|g\rangle$. After a pulse at the power limit, the excitation takes
-$1.85\pm0.25\,T_1$ to return to $|g\rangle$, as a cascade from the third or fourth level would, but the $|e\rangle$
-population peaks at 0.20 against 0.36 for that cascade. A prepared $|f\rangle$ does follow the cascade, decaying at
-$(2.06\pm0.25)/T_1$ with $92\pm6\%$ through $|e\rangle$, so the departure comes from higher levels. Resonator
-spectroscopy 100\,$\mu$s after the pulse finds a second dip whose weight matches the population above $|e\rangle$; as that
-population empties without filling $|e\rangle$, the dip, near the bare resonator, more likely comes from highly excited
-states than from levels 2 and 3.
+read as excited follows a Lorentzian of the resonator linewidth, so it is set by the photon number rather than the drive
+power; its onset, at about 2.2\,$n_\mathrm{crit}$, lies only 2.5--3.6\,dB above the calibrated readout. After a pulse at
+the power limit, the excitation does not decay as a cascade: $|e\rangle$ collects 0.20 of the population instead of
+0.36, although a prepared $|f\rangle$ follows the cascade, so the population in higher levels returns to $|g\rangle$
+largely without passing through $|e\rangle$. Resonator spectroscopy after the pulse shows that this is a population, not
+a change of the resonator, and places its dip near the bare resonator, consistent with highly excited states.
 \end{quote}
 
 % ============================================================
@@ -269,8 +266,8 @@ with $h_f=0.99\pm0.02$, more often than $|e\rangle$ ($h=0.93$; Appendix~\ref{app
 \caption{Left four panels: populations above $|e\rangle$ ($p_{>e}$) and in $|e\rangle$ ($p_e$) after a 2\,$\mu$s pulse of
 amplitude $a$, from reads without and with $\pi$ (Eq.~\ref{eq:pops}). Dashed: best cascade, Eq.~(\ref{eq:cascade});
 solid: a $\pi$-immune level that decays straight to $|g\rangle$; both fitted to $S_0$ and $S_1$. For $a=1.5$, 2.2, 3.3,
-and 6.8 the best starting level is $j=3$, 4, 4, 4, and $\chi^2$ of the cascade and the $\pi$-immune level are 29/45,
-40/93, 125/201, and 94/95 (17 and 16 degrees of freedom). Right: a prepared $|f\rangle$ with the cascade
+and 6.8 the best starting level is $j=3$, 4, 4, 4, and $\chi^2$ of the cascade and the $\pi$-immune level are 29 vs 45,
+40 vs 93, 125 vs 201, and 94 vs 95 (17 and 16 degrees of freedom). Right: a prepared $|f\rangle$ with the cascade
 $\Gamma_fT_1=2$, $\beta=1$ (dashed); the point at $t\approx0$ is drawn at 0.5\,$\mu$s.}
 \label{fig:residual}
 \end{figure}
@@ -287,7 +284,7 @@ $p_x=0.11\pm0.03$ against $0.04\pm0.04$.
 \includegraphics[width=\linewidth]{figs/fig4_rivals.pdf}
 \caption{Low-power resonator spectroscopy 10, 100, and 300\,$\mu$s after a pulse at $a=6.8$, with the $|g\rangle$
 reference. Solid: Eq.~(\ref{eq:mixture}), with the second dip at $f_x$ (dotted); dashed: one shifted, broadened dip.
-$\chi^2$ of the two fits: 156/101, 114/116, and 75/100 (79 degrees of freedom). The computed dips lie at $-0.83$ ($k=2$),
+$\chi^2$ of the two fits: 156 vs 101, 114 vs 116, and 75 vs 100 (79 degrees of freedom). The computed dips lie at $-0.83$ ($k=2$),
 $-1.05$ to $-1.10$ ($k=3$), and $-0.98$\,MHz (bare resonator; Appendix~\ref{app:analysis}).}
 \label{fig:rivals}
 \end{figure}
@@ -298,7 +295,7 @@ $-1.05$ to $-1.10$ ($k=3$), and $-0.98$\,MHz (bare resonator; Appendix~\ref{app:
 field in the resonator, whose resonance the photons pull by the amount the transmon nonlinearity predicts. The onset lies at 2.2\,$n_\mathrm{crit}$ in linear-response units, above
 $n_\mathrm{crit}$ as in Refs.~\cite{Dumas2024,Wang2026}; with one operating point, however, the ratio cannot test whether the
 threshold scales with $n_\mathrm{crit}$. For readout, the calibrated amplitude already holds $1.2\,n_\mathrm{crit}$ and the
-onset lies 2.5\,dB above it, a margin neither 02b nor 08b reports; the fidelity, flat up to $a=1.6$ [Fig.~\ref{fig:power}(b)],
+onset lies 2.5\,dB above it, a margin neither of the supplied power-calibration nodes reports; the fidelity, flat up to $a=1.6$ [Fig.~\ref{fig:power}(b)],
 overstates it, since late transitions barely change the integrated signal.
 
 \paragraph{H2: cascade.} The cascade holds for a prepared $|f\rangle$ but only in part after a strong pulse. The return
