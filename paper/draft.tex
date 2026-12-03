@@ -286,10 +286,10 @@ $p_x=0.11\pm0.03$ against $0.04\pm0.04$.
 \begin{figure}[t]
 \centering
 \includegraphics[width=\linewidth]{figs/fig4_rivals.pdf}
-\caption{Low-power resonator spectroscopy 10, 100, and 300\,$\mu$s after a pulse at $a=6.8$, with the $|g\rangle$
+\caption{Resonator spectroscopy 10, 100, and 300\,$\mu$s after a pulse at $a=6.8$, with the $|g\rangle$
 reference. Solid: Eq.~(\ref{eq:mixture}), with the second dip at $f_x$ (dotted); dashed: one shifted, broadened dip.
-$\chi^2$ of the two fits: 156 vs 101, 114 vs 116, and 75 vs 100 (79 degrees of freedom). The computed dips lie at $-0.83$ ($k=2$),
-$-1.05$ to $-1.10$ ($k=3$), and $-0.98$\,MHz (bare resonator; Appendix~\ref{app:analysis}).}
+$\chi^2$ of the two fits: 156 vs 101, 114 vs 116, and 75 vs 100 (79 degrees of freedom). Computed dips: $-0.83$ ($k=2$),
+$-1.05$ to $-1.10$ ($k=3$), and $-0.98$\,MHz (bare resonator).}
 \label{fig:rivals}
 \end{figure}
 
@@ -314,6 +314,11 @@ residual experiment, as a population predicts and a changed resonator does not. 
 and 3 (H2), its dip, within $2\sigma$ of the bare resonator~\cite{Reed2010}, more likely comes from highly excited states
 near the top of the well, which barely pull the resonator; this is an inference.
 
+\paragraph{For users of the device.} With $\kappa$ known, two thresholds fix Eq.~(\ref{eq:thr}) and so the safe
+amplitude across the offsets measured. After a pulse well above the threshold, the remaining population needs about
+$2\,T_1$ to return and sits above $|e\rangle$, which a reset by readout and $g$--$e$ $\pi$ pulse would likely leave;
+waiting or a higher-level reset is needed.
+
 \paragraph{Limitations and next steps.} The levels above $|e\rangle$ are not resolved; Eq.~(\ref{eq:pops}) assumes they
 read like $|e\rangle$, tested only for $|f\rangle$. Photon numbers are calibrated at $\bar n\lesssim1$ and extrapolated by
 30--35\,dB, assuming a linear drive chain and resonator; above $n_\mathrm{crit}$ they are units of drive strength, and
@@ -321,7 +326,7 @@ $n_\mathrm{crit}$ depends on its definition. Only $|g\rangle$ was prepared, on o
 at one flux bias. The offset charge~\cite{Khezri2023,Wang2026} is sampled once, although the
 levels $k\geq4$ depend on it strongly; a $\pi$-immune residual seen in the pre-tests at an earlier operating point is absent now
 (Appendix~\ref{app:pretests}). Next: thresholds of $|e\rangle$, at other flux biases, and over time; multitone
-readout; pulses shaped to stay below the threshold.
+readout.
 
 \section{Reproducibility}\label{sec:repro}
 One QUAlibrate node, \texttt{node/readout\_trace.py}, runs all six experiments without changing the calibration
