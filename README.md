@@ -1,6 +1,6 @@
 # Readout Power Limits and the Long-Lived Trace of Strong Readout in a Transmon
 
-Code and data for the PHYS 763 final project (Po-Yang Chen). The paper is in `paper/draft.tex`.
+Code and data for the project.  The paper is in `paper/draft.tex`.
 
 Readout power is usually chosen for signal-to-noise ratio, but above some power the readout drive itself excites the
 transmon. Custom QUA sequences on the Qolab platform map where that happens on one transmon (Q6) and what a strong
