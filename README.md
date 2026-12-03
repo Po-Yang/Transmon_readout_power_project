@@ -6,6 +6,9 @@ Readout power is usually chosen for signal-to-noise ratio, but above some power 
 transmon. Custom QUA sequences on the Qolab platform map where that happens on one transmon (Q6) and what a strong
 pulse leaves behind.
 
+**The new QUAlibrate node:** [`node/readout_trace.py`](node/readout_trace.py), which runs all six experiments (see
+[The QUAlibrate node](#the-qualibrate-node)).
+
 ## Results
 
 - **Threshold.** Across seven drive frequencies, the photon number at which |g⟩ starts to read as excited follows a
