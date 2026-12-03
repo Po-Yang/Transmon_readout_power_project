@@ -2,6 +2,8 @@
 
 Costs only the fixed overhead of one job (a few seconds of token), against 20-30 s for a full trace job.
 """
+import pathlib, sys
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "experiments"))
 import common
 
 

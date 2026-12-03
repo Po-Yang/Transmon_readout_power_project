@@ -9,6 +9,8 @@ Q3's bias changes only inside this job, and the program restores it. Nothing is 
 """
 import json, pathlib
 import numpy as np
+import pathlib, sys
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "experiments"))
 import common
 
 FLUX_OP = "flux_key"

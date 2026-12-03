@@ -6,6 +6,8 @@ That only has to choose sensible waits. The exact posterior with readout errors 
 the recorded shots, which also checks the real-time estimates.
 """
 import numpy as np
+import pathlib, sys
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "experiments"))
 import common
 
 C = 0.51                         # tau = C x estimate, from the paper

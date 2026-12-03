@@ -9,6 +9,8 @@ resonance. If the photon number sets the transition, the threshold amplitude fol
 with one free number y0, and g and e lie on one curve, with their resonances 2 chi apart. No prediction is fitted beyond that.
 """
 import numpy as np
+import pathlib, sys
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "experiments"))
 import common
 
 KAPPA_MHZ = 0.59                 # Q6 linewidth, from the 02a fit of 2026-10-07

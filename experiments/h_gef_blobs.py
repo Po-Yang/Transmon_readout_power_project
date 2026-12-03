@@ -9,8 +9,8 @@ Job 2  e-f Rabi at the line and on either side of it.
 Job 3  Blobs: g, e, f, f with e removed, f after waits, and the residual after x6.8 at three delays.
 
     cd qolab-start
-    .venv/bin/python ../final_project_tests/h_gef_blobs.py                 # no token
-    .venv/bin/python ../final_project_tests/h_gef_blobs.py --execute       # spends token
+    .venv/bin/python ../final_project_tests/experiments/h_gef_blobs.py                 # no token
+    .venv/bin/python ../final_project_tests/experiments/h_gef_blobs.py --execute       # spends token
 """
 import argparse, dataclasses, datetime, json
 import numpy as np

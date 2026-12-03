@@ -5,6 +5,8 @@ arXiv:2608.02086. Each point is N_CYCLES single shots at a fixed wait: this test
 Bayesian part, which test B checks, so a bad result here is about the physics and the flux line.
 """
 import numpy as np
+import pathlib, sys
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "experiments"))
 import common
 
 FLUX_OP = "flux_probe"

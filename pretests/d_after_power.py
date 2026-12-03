@@ -5,6 +5,8 @@ Settings run one after another from weak to strong, unlike the earlier test, so 
 seen any strong pulse. The last control shows whether the strong pulses left a lasting change.
 """
 import numpy as np
+import pathlib, sys
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "experiments"))
 import common
 
 RING_DOWN = 3000                 # ns, about 11 / kappa

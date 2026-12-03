@@ -6,7 +6,7 @@ This checks the logic and the plumbing. It says nothing about the physics, and i
 import pathlib, socket, sys, tempfile
 import numpy as np
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "experiments"))
 
 
 def _no_network(self, *a):
