@@ -137,8 +137,8 @@ weighted by its population, whereas a changed resonator moves or broadens the on
 All data come from Q6, one of the six flux-tunable transmons of the Qolab device, driven through an OPX1000 with microwave
 front-end modules and read out without a parametric amplifier (Table~\ref{tab:device}). The readout is a 2\,$\mu$s square pulse 0.09\,MHz below the $|g\rangle$
 resonance, followed by a 3\,$\mu$s ring-down before any other operation. Resonator pulses are given as multiples $a$ of this calibrated amplitude and capped
-at $-20$\,dBm, $a=6.8$. Each job measures what its analysis needs, including prepared $|g\rangle$
-and $|e\rangle$ references for the discriminator and $T_1$.
+at $-20$\,dBm, $a=6.8$. The standard resonator spectroscopy, qubit spectroscopy, and power Rabi nodes set the
+frequencies and the $\pi$ pulse beforehand, and e--f spectroscopy gives $\alpha_q$. Each job measures its own $|g\rangle$ and $|e\rangle$ references and $T_1$.
 \begin{table}[t]
 \centering\small
 \caption{Q6 parameters on 2 December 2026. $\kappa$, $2\chi$, $T_1$, and $\bar n$ are measured inside the jobs; every fit
@@ -160,7 +160,7 @@ All sequences share one structure, following the stimulation sequence of Wang \t
 transmon is prepared in $|g\rangle$ or $|e\rangle$, a 2\,$\mu$s resonator pulse of amplitude $a$ at offset $\Delta$ is
 applied, and after a wait $t\geq3\,\mu$s (about $11/\kappa$, enough to empty the resonator) the state is read with the
 calibrated readout. Without the multitone readout of Ref.~\cite{Wang2026}, an optional $\pi$ pulse before the readout
-separates $|e\rangle$ from the levels above it.
+separates $|e\rangle$ from the levels above it. One QUAlibrate node runs them all (Sec.~\ref{sec:repro}).
 
 \subsection{Photon-number calibration}\label{sec:stark}
 The photon number is calibrated with an ac-Stark Ramsey sequence~\cite{Schuster2005}: $x_{90}$, a resonator pulse of
@@ -199,7 +199,8 @@ z(f)=(1-p_e-p_x)\,S(f;f_g)+p_e\,S(f;f_e)+p_x\,S(f;f_x),
 \end{equation}
 or as one dip with free centre, width, and depth. The full transmon spectrum places the dips of levels $k=1$--3 at
 0.51, 0.83, and 1.05--1.10\,MHz below $f_g$ and the bare resonator at 0.98\,MHz (Appendix~\ref{app:analysis}).
-Appendix~\ref{app:analysis} gives the error model and fits.
+Appendix~\ref{app:analysis} gives the error model and fits. The six jobs used 85\,s of QPU time, plus about 20\,s for the
+prerequisite calibrations (Appendix~\ref{app:device}).
 
 % ============================================================
 \section{Results}
@@ -226,8 +227,8 @@ Eq.~(\ref{eq:stark}). Error bars: bootstrap (a, b) and binomial (c).}
 \end{figure}
 
 \subsection{Thresholds versus drive frequency}\label{sec:thr}
-Figure~\ref{fig:thresholds}(b) gives the threshold at seven offsets spanning $\pm1.5\kappa$. It changes by 10.4\,dB across these offsets, so a frequency-independent threshold is excluded
-($\chi^2=906$ for 6 degrees of freedom). Equation~(\ref{eq:thr}) with $\kappa$ fixed gives $\chi^2=14.9$ for 5 (Appendix~\ref{app:analysis}).
+Figure~\ref{fig:thresholds}(b) gives the threshold at seven offsets spanning $\pm1.5\kappa$. It changes by 10.4\,dB across these offsets, so a frequency-independent threshold is excluded:
+$\chi^2=906$ for 6 degrees of freedom, against 14.9 for 5 for Eq.~(\ref{eq:thr}) with $\kappa$ fixed (Appendix~\ref{app:analysis}).
 
 The fitted resonance lies 0.17--0.27\,MHz below the low-power one, further for higher criteria, and this shift has the
 size the transmon nonlinearity predicts: it falls between the exact pull of the full transmon and its low-photon
@@ -253,16 +254,15 @@ pull of the full transmon (Appendix~\ref{app:analysis}).}
 At the power limit (Fig.~\ref{fig:residual}), $p_{>e}$ falls from 0.96 to zero by 400\,$\mu$s, while $p_e$ rises only to
 $0.20\pm0.05$ near 100\,$\mu$s; $T_1=91\pm10\,\mu$s in the same job. For
 P1, the mean return time is $1.85\pm0.25\,T_1$ at $a=6.8$ and $1.73\pm0.32\,T_1$ at $a=2.2$, between cascades from $j=3$
-and 4 (1.83 and 2.08), and the fits of Fig.~\ref{fig:residual} prefer $j=4$. For P2, the initial excited fraction grows with amplitude (from 0.18 to 0.93), but the return time does
+and 4 (1.83 and 2.08). For P2, the initial excited fraction grows with amplitude (from 0.18 to 0.93), but the return time does
 not. For P3, the best cascade at $a=6.8$ ($j=4$) needs $p_e$ to peak at 0.36; the measured $p_e$ reaches 0.20, and from 100
 to 250\,$\mu$s $p_e$ falls (0.20 to 0.07) while $p_{>e}$ empties (0.47 to 0.09), bypassing $|e\rangle$. The
-cascade beats the $\pi$-immune level at $a\leq3.3$, the two tie at $a=6.8$, and neither is adequate
-(Fig.~\ref{fig:residual}).
+cascade beats the $\pi$-immune level at $a\leq3.3$, the two tie at $a=6.8$, and neither is adequate.
 
 A prepared $|f\rangle$ behaves differently [Fig.~\ref{fig:residual}, right]: it decays at $\Gamma_fT_1=2.06\pm0.25$, with
 $\beta=0.92\pm0.06$ through $|e\rangle$, where $p_e$ peaks at 0.47, as the cascade predicts. $|f\rangle$ reads as excited
-with $h_f=0.99\pm0.02$, more often than $|e\rangle$ ($h=0.93$; Appendix~\ref{app:analysis}). If the higher levels read like $|f\rangle$, Eq.~(\ref{eq:pops}) therefore underestimates $p_e$ by about 0.03 at
-100\,$\mu$s after the strong pulse (Appendix~\ref{app:analysis}).
+with $h_f=0.99\pm0.02$, more often than $|e\rangle$ ($h=0.93$; Appendix~\ref{app:analysis}). If the higher levels read like $|f\rangle$, Eq.~(\ref{eq:pops}) underestimates $p_e$ at 100\,$\mu$s by about 0.03
+(Appendix~\ref{app:analysis}).
 \begin{figure}[t]
 \centering
 \includegraphics[width=\linewidth]{figs/fig3_residual.pdf}
@@ -322,7 +322,7 @@ levels $k\geq4$ depend on it strongly; a $\pi$-immune residual seen in the pre-t
 (Appendix~\ref{app:pretests}). Next: thresholds of $|e\rangle$, at other flux biases, and over time; multitone
 readout; pulses shaped to stay below the threshold.
 
-\section{Reproducibility}
+\section{Reproducibility}\label{sec:repro}
 One QUAlibrate node, \texttt{node/readout\_trace.py}, runs all six experiments without changing the calibration
 state; Table~\ref{tab:device} lists the device parameters, and every sequence parameter is a named constant in the code.
 The code, the raw data, and the rerun commands are at \url{https://github.com/Po-Yang/Transmon_readout_power_project}.
@@ -334,7 +334,8 @@ The code, the raw data, and the rerun commands are at \url{https://github.com/Po
 
 \appendix
 \section{Device time}\label{app:device}
-Table~\ref{tab:runtime} lists the QPU execution time the backend reports for each job, 85\,s in total.
+Table~\ref{tab:runtime} lists the QPU execution time the backend reports for each job, 85\,s in total; the three
+prerequisite calibration nodes added about 20\,s.
 \begin{table}[h]
 \centering\small
 \caption{Device time per job, as QPU execution reported by the backend.}
