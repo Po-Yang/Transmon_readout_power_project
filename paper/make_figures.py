@@ -1,5 +1,5 @@
 """Paper figures from the pinned runs of 2026-12-02 (runs.json) and out/analysis/paper_numbers.json (reanalysis.py).
-No device access. Writes figs/fig{1..4}_*.pdf and .png.
+No device access. Writes figs/fig{0..4}_*.pdf and .png (fig0 is the pulse-sequence schematic).
 
     cd qolab-start && .venv/bin/python ../final_project_tests/paper/reanalysis.py
     cd qolab-start && .venv/bin/python ../final_project_tests/paper/make_figures.py
@@ -47,6 +47,57 @@ def save(fig, name, pdf=True):
     if pdf:
         fig.savefig(FIGS / f"{name}.pdf")
     fig.savefig(FIGS / f"{name}.png", dpi=200); plt.close(fig)
+
+
+def fig0():
+    """Pulse sequences, not to scale. One axes over the whole figure; x unit = 0.1 inch."""
+    from matplotlib.patches import Rectangle
+    READ, RULE, FS = "#8c8c8c", "#c2c2c2", 6.3
+    YQ, YR = 1.35, 0.25                                       # qubit and resonator lines
+    fig = plt.figure(figsize=(W, 1.0))
+    ax = fig.add_axes([0, 0, 1, 1]); ax.set_xlim(0, 69); ax.set_ylim(-0.3, 2.45); ax.axis("off")
+
+    def box(x0, x1, y, h, label, color, dashed=False):
+        ax.add_patch(Rectangle((x0, y), x1 - x0, h, facecolor="none" if dashed else color, edgecolor=color, lw=0.9,
+                               ls=(0, (2, 1.5)) if dashed else "-", zorder=2))
+        if label:
+            ax.text((x0 + x1) / 2, y + h / 2, label, ha="center", va="center", fontsize=FS,
+                    color=color if dashed else "white", zorder=3)
+
+    def gap(x0, x1, y, label):
+        ax.annotate("", xy=(x1, y), xytext=(x0, y),
+                    arrowprops=dict(arrowstyle="<->", lw=0.6, color=INK2, shrinkA=0, shrinkB=0))
+        ax.text((x0 + x1) / 2, y + 0.07, label, ha="center", va="bottom", fontsize=FS, color=INK2)
+
+    def rows(x0, x1, title):
+        for y in (YQ, YR):
+            ax.plot([x0, x1], [y, y], color=RULE, lw=0.8, zorder=0)
+        ax.text(x0, 2.42, title, ha="left", va="top", fontsize=7, color=INK)
+
+    ax.text(6.3, YQ + 0.12, "qubit", ha="right", va="center", fontsize=FS, color=INK2)
+    ax.text(6.3, YR + 0.12, "resonator", ha="right", va="center", fontsize=FS, color=INK2)
+    rows(7, 29.5, "(a) Thresholds, residual, spectroscopy")          # stimulation sequence
+    box(7.5, 9.7, YQ, 0.5, "$\\pi$", BLUE, dashed=True)
+    box(10.2, 17.6, YR, 0.8, "pulse $a$, $\\Delta$", ORANGE)
+    gap(17.6, 23.8, YR + 0.22, "wait $t\\geq3\\,\\mu$s")
+    box(21.3, 23.5, YQ, 0.5, "$\\pi$", BLUE, dashed=True)
+    box(23.8, 29.3, YR, 0.36, "readout", READ)
+    ax.text(26.55, YR - 0.06, "or weak probe at $f$", ha="center", va="top", fontsize=5.8, color=INK2)
+    rows(31.5, 50.5, "(b) Photon-number calibration")                # ac-Stark Ramsey
+    box(31.8, 34.3, YQ, 0.5, "$x_{90}$", BLUE)
+    box(34.6, 39.1, YR, 0.36, "pulse $a$", ORANGE)
+    gap(39.1, 42.0, YR + 0.22, "3 $\\mu$s")
+    box(42.0, 45.6, YQ, 0.5, "$x_{90}(\\varphi)$", BLUE)
+    box(45.8, 50.4, YR, 0.36, "readout", READ)
+    rows(52.5, 69, "(c) Prepared $|f\\rangle$")                      # f decay
+    box(52.8, 55.3, YQ, 0.5, "$\\pi_{ge}$", BLUE)
+    box(55.5, 58.0, YQ, 0.5, "$\\pi_{ef}$", AQUA)
+    gap(58.0, 61.6, YQ + 0.25, "wait $t$")
+    box(61.6, 63.6, YQ, 0.5, "", BLUE, dashed=True)
+    ax.text(62.6, YQ - 0.08, "none, $\\pi_{ge}$, or $\\pi_{ef}\\pi_{ge}$", ha="center", va="top", fontsize=5.8, color=BLUE)
+    box(63.8, 68.8, YR, 0.36, "readout", READ)
+    fig.savefig(FIGS / "fig0_sequence.pdf", bbox_inches=None); fig.savefig(FIGS / "fig0_sequence.png", dpi=200, bbox_inches=None)
+    plt.close(fig)
 
 
 def fig1():
@@ -169,7 +220,7 @@ def fig3():
     fig.tight_layout(); save(fig, "fig3_residual")
 
 
-def fig4(height=2.3, fname="fig4_rivals", pdf=True):
+def fig4(height=2.15, fname="fig4_rivals", pdf=True):
     """Paper version by default; README version taller and PNG only."""
     r4, d4 = report("rivals"), raw("rivals")
     f = np.round(np.arange(-2.5, 1.501, 0.1), 3)
@@ -197,7 +248,7 @@ def fig4(height=2.3, fname="fig4_rivals", pdf=True):
 
 
 if __name__ == "__main__":
-    for f in (fig1, fig2, fig3, fig4):
+    for f in (fig0, fig1, fig2, fig3, fig4):
         f()
     fig4(height=3.0, fname="fig4_rivals_tall", pdf=False)       # taller copy for the repository README
     print("written:", sorted(p.name for p in FIGS.glob("*.pdf")))
