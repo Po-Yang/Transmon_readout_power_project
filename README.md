@@ -2,6 +2,33 @@
 
 Code and data for the PHYS 763 final project (Po-Yang Chen). The paper is in `paper/draft.tex`.
 
+Readout power is usually chosen for signal-to-noise ratio, but above some power the readout drive itself excites the
+transmon. Custom QUA sequences on the Qolab platform map where that happens on one transmon (Q6) and what a strong
+pulse leaves behind.
+
+## Results
+
+- **Threshold.** Across seven drive frequencies, the photon number at which |g⟩ starts to read as excited follows a
+  Lorentzian of the resonator linewidth, which excludes a frequency-independent threshold. The onset lies at
+  n̄ ≈ 650 (2.2 n_crit) in linear-response units, 2.5–3.6 dB above the calibrated readout.
+- **What remains.** After a pulse at the power limit (6.8 times the readout amplitude), the excitation takes
+  1.85 ± 0.25 T1 to return to |g⟩, as a cascade from the third or fourth level would, but |e⟩ peaks at 0.20 instead of
+  0.36. A prepared |f⟩ does follow the cascade, so the missing population lies in higher levels.
+- **Resonator.** 100 µs after the pulse, resonator spectroscopy shows a second dip whose weight matches the population
+  above |e⟩. As that population empties without filling |e⟩, the dip more likely comes from highly excited states than
+  from levels 2 and 3.
+
+![Thresholds](paper/figs/fig2_thresholds.png)
+
+*(a) Excited fraction of prepared |g⟩ above the no-pulse baseline versus photon number, for seven drive offsets.
+(b) Threshold versus drive offset: a Lorentzian of the resonator linewidth (κ fixed), not a constant. (c) Resonance pull
+at the threshold, between the low-photon Kerr estimate K n̄ and the full-transmon calculation.*
+
+![Residual](paper/figs/fig3_residual.png)
+
+*Population above |e⟩ (blue) and in |e⟩ (orange) after pulses of amplitude a = 1.5 to 6.8, with the cascade fit
+(dashed) and a π-immune level (green); titles give the χ² of each. Right: a prepared |f⟩, which follows the cascade.*
+
 ## Layout
 
 | Folder | Contents |
