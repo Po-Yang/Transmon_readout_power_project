@@ -1,0 +1,2579 @@
+{
+    "octaves": {},
+    "mixers": {},
+    "twpas": {},
+    "qubits": {
+        "Q1": {
+            "id": "Q1",
+            "macros": {
+                "x": {
+                    "id": "#./inferred_id",
+                    "fidelity": "#../../gate_fidelity/averaged",
+                    "duration": "#./inferred_duration",
+                    "pulse": "x180",
+                    "__class__": "quam.components.macro.qubit_macros.PulseMacro"
+                },
+                "id": {
+                    "id": "#./inferred_id",
+                    "fidelity": 1.0,
+                    "duration": "#./inferred_duration",
+                    "__class__": "quam_builder.architecture.superconducting.custom_gates.single_qubit_gates.IdMacro"
+                },
+                "rz": {
+                    "id": "#./inferred_id",
+                    "fidelity": 1.0,
+                    "duration": "#./inferred_duration",
+                    "__class__": "quam_builder.architecture.superconducting.custom_gates.single_qubit_gates.VirtualZMacro"
+                },
+                "sx": {
+                    "id": "#./inferred_id",
+                    "fidelity": "#../../gate_fidelity/averaged",
+                    "duration": "#./inferred_duration",
+                    "pulse": "x90",
+                    "__class__": "quam.components.macro.qubit_macros.PulseMacro"
+                },
+                "delay": {
+                    "id": "#./inferred_id",
+                    "fidelity": null,
+                    "duration": "#./inferred_duration",
+                    "__class__": "quam_builder.architecture.superconducting.custom_gates.single_qubit_gates.DelayMacro"
+                },
+                "reset": {
+                    "id": "#./inferred_id",
+                    "fidelity": null,
+                    "duration": "#./inferred_duration",
+                    "reset_type": "active",
+                    "pi_pulse": "x180",
+                    "readout_pulse": "readout",
+                    "pi_12_pulse": null,
+                    "max_attempts": 5,
+                    "__class__": "quam_builder.architecture.superconducting.custom_gates.single_qubit_gates.ResetMacro"
+                },
+                "measure": {
+                    "id": "#./inferred_id",
+                    "fidelity": null,
+                    "duration": "#./inferred_duration",
+                    "pulse": "readout",
+                    "__class__": "quam_builder.architecture.superconducting.custom_gates.single_qubit_gates.MeasureMacro"
+                }
+            },
+            "xy": {
+                "extras": {},
+                "operations": {
+                    "x90": "#./x90_DragCosine",
+                    "y90": "#./y90_DragCosine",
+                    "-x90": "#./-x90_DragCosine",
+                    "-y90": "#./-y90_DragCosine",
+                    "x180": "#./x180_DragCosine",
+                    "y180": "#./y180_DragCosine",
+                    "EF_x180": {
+                        "length": 48,
+                        "id": null,
+                        "digital_marker": "ON",
+                        "axis_angle": 0,
+                        "amplitude": 0.08196780099746828,
+                        "alpha": 0.0,
+                        "anharmonicity": 295250000,
+                        "detuning": 0,
+                        "__class__": "quam.components.pulses.DragCosinePulse"
+                    },
+                    "saturation": {
+                        "length": 20000,
+                        "id": null,
+                        "digital_marker": "ON",
+                        "amplitude": 0.021577948205837635,
+                        "axis_angle": 0,
+                        "__class__": "quam.components.pulses.SquarePulse"
+                    },
+                    "x90_Square": {
+                        "length": "#../x180_Square/length",
+                        "id": null,
+                        "digital_marker": "ON",
+                        "amplitude": 0.05,
+                        "axis_angle": 0,
+                        "__class__": "quam.components.pulses.SquarePulse"
+                    },
+                    "y90_Square": {
+                        "length": "#../x180_Square/length",
+                        "id": null,
+                        "digital_marker": "ON",
+                        "amplitude": 0.125,
+                        "axis_angle": 90,
+                        "__class__": "quam.components.pulses.SquarePulse"
+                    },
+                    "-x90_Square": {
+                        "length": "#../x180_Square/length",
+                        "id": null,
+                        "digital_marker": "ON",
+                        "amplitude": -0.125,
+                        "axis_angle": 0,
+                        "__class__": "quam.components.pulses.SquarePulse"
+                    },
+                    "-y90_Square": {
+                        "length": "#../x180_Square/length",
+                        "id": null,
+                        "digital_marker": "ON",
+                        "amplitude": -0.125,
+                        "axis_angle": 90,
+                        "__class__": "quam.components.pulses.SquarePulse"
+                    },
+                    "x180_Square": {
+                        "length": 40,
+                        "id": null,
+                        "digital_marker": "ON",
+                        "amplitude": 0.1,
+                        "axis_angle": 0,
+                        "__class__": "quam.components.pulses.SquarePulse"
+                    },
+                    "y180_Square": {
+                        "length": "#../x180_Square/length",
+                        "id": null,
+                        "digital_marker": "ON",
+                        "amplitude": 0.25,
+                        "axis_angle": 90,
+                        "__class__": "quam.components.pulses.SquarePulse"
+                    },
+                    "x90_DragCosine": {
+                        "length": "#../x180_DragCosine/length",
+                        "id": null,
+                        "digital_marker": "ON",
+                        "axis_angle": 0,
+                        "amplitude": 0.04713122608502591,
+                        "alpha": "#../x180_DragCosine/alpha",
+                        "anharmonicity": "#../x180_DragCosine/anharmonicity",
+                        "detuning": 0,
+                        "__class__": "quam.components.pulses.DragCosinePulse"
+                    },
+                    "y90_DragCosine": {
+                        "length": "#../x90_DragCosine/length",
+                        "id": null,
+                        "digital_marker": "ON",
+                        "axis_angle": 1.5707963267948966,
+                        "amplitude": "#../x90_DragCosine/amplitude",
+                        "alpha": "#../x90_DragCosine/alpha",
+                        "anharmonicity": "#../x180_DragCosine/anharmonicity",
+                        "detuning": "#../x90_DragCosine/detuning",
+                        "__class__": "quam.components.pulses.DragCosinePulse"
+                    },
+                    "-x90_DragCosine": {
+                        "length": "#../x180_DragCosine/length",
+                        "id": null,
+                        "digital_marker": "ON",
+                        "axis_angle": 3.141592653589793,
+                        "amplitude": "#../x90_DragCosine/amplitude",
+                        "alpha": "#../x90_DragCosine/alpha",
+                        "anharmonicity": "#../x180_DragCosine/anharmonicity",
+                        "detuning": "#../x90_DragCosine/detuning",
+                        "__class__": "quam.components.pulses.DragCosinePulse"
+                    },
+                    "-y90_DragCosine": {
+                        "length": "#../x180_DragCosine/length",
+                        "id": null,
+                        "digital_marker": "ON",
+                        "axis_angle": -1.5707963267948966,
+                        "amplitude": "#../x90_DragCosine/amplitude",
+                        "alpha": "#../x90_DragCosine/alpha",
+                        "anharmonicity": "#../x180_DragCosine/anharmonicity",
+                        "detuning": "#../x90_DragCosine/detuning",
+                        "__class__": "quam.components.pulses.DragCosinePulse"
+                    },
+                    "x180_DragCosine": {
+                        "length": 48,
+                        "id": null,
+                        "digital_marker": "ON",
+                        "axis_angle": 0,
+                        "amplitude": 0.09426245217005182,
+                        "alpha": -1.2400920000000126,
+                        "anharmonicity": 215500000,
+                        "detuning": 0,
+                        "__class__": "quam.components.pulses.DragCosinePulse"
+                    },
+                    "y180_DragCosine": {
+                        "length": "#../x180_DragCosine/length",
+                        "id": null,
+                        "digital_marker": "ON",
+                        "axis_angle": 1.5707963267948966,
+                        "amplitude": "#../x180_DragCosine/amplitude",
+                        "alpha": "#../x180_DragCosine/alpha",
+                        "anharmonicity": "#../x180_DragCosine/anharmonicity",
+                        "detuning": "#../x180_DragCosine/detuning",
+                        "__class__": "quam.components.pulses.DragCosinePulse"
+                    }
+                },
+                "id": null,
+                "digital_outputs": {},
+                "sticky": null,
+                "intermediate_frequency": "#./inferred_intermediate_frequency",
+                "thread": "Q1",
+                "core": null,
+                "LO_frequency": "#./upconverter_frequency",
+                "RF_frequency": 5272151816.064348,
+                "opx_output": "#/wiring/qubits/Q1/xy/opx_output",
+                "upconverter": 1,
+                "__class__": "quam_builder.architecture.superconducting.components.xy_drive.XYDriveMW"
+            },
+            "resonator": {
+                "depletion_time": 3000,
+                "frequency_bare": null,
+                "f_01": 5916050473.0,
+                "f_12": null,
+                "confusion_matrix": [
+                    [
+                        0.941,
+                        0.059
+                    ],
+                    [
+                        0.0775,
+                        0.9225
+                    ]
+                ],
+                "gef_centers": [
+                    [
+                        0.0005147937085645776,
+                        0.00014684002316471106
+                    ],
+                    [
+                        0.0002741582274851438,
+                        0.0002246001566445416
+                    ],
+                    [
+                        0.00043678187934182447,
+                        0.00029239160743534993
+                    ]
+                ],
+                "gef_confusion_matrix": [
+                    [
+                        0.9415,
+                        0.0275,
+                        0.031
+                    ],
+                    [
+                        0.0645,
+                        0.918,
+                        0.0175
+                    ],
+                    [
+                        0.0665,
+                        0.043,
+                        0.8905
+                    ]
+                ],
+                "GEF_frequency_shift": -500000,
+                "extras": {},
+                "operations": {
+                    "const": {
+                        "length": 100,
+                        "id": null,
+                        "digital_marker": null,
+                        "amplitude": 0.125,
+                        "axis_angle": null,
+                        "__class__": "quam.components.pulses.SquarePulse"
+                    },
+                    "readout": {
+                        "length": 1500,
+                        "id": null,
+                        "digital_marker": "ON",
+                        "amplitude": 0.006980364142531257,
+                        "axis_angle": null,
+                        "threshold": 0.0003496394610428373,
+                        "rus_exit_threshold": 0.00021280136198623188,
+                        "integration_weights": "#./default_integration_weights",
+                        "integration_weights_angle": -715.1944055445321,
+                        "__class__": "quam.components.pulses.SquareReadoutPulse"
+                    },
+                    "readout_GEF": {
+                        "length": 3000,
+                        "id": null,
+                        "digital_marker": "ON",
+                        "amplitude": 0.004188218485518754,
+                        "axis_angle": null,
+                        "threshold": 0.0003337059978594391,
+                        "rus_exit_threshold": 0.00016252893254781065,
+                        "integration_weights": "#./default_integration_weights",
+                        "integration_weights_angle": -93.11157810838287,
+                        "__class__": "quam.components.pulses.SquareReadoutPulse"
+                    }
+                },
+                "id": null,
+                "digital_outputs": {},
+                "sticky": null,
+                "intermediate_frequency": "#./inferred_intermediate_frequency",
+                "thread": "Q1",
+                "core": null,
+                "opx_input": "#/wiring/qubits/Q1/rr/opx_input",
+                "time_of_flight": 416,
+                "smearing": 0,
+                "LO_frequency": "#./upconverter_frequency",
+                "RF_frequency": 5916050473.0,
+                "opx_output": "#/wiring/qubits/Q1/rr/opx_output",
+                "upconverter": 1,
+                "__class__": "quam_builder.architecture.superconducting.components.readout_resonator.ReadoutResonatorMW"
+            },
+            "f_01": 5272151816.064348,
+            "f_12": null,
+            "anharmonicity": 295250000,
+            "T1": 6.596644599273317e-05,
+            "T2ramsey": 2.5759960141096825e-05,
+            "T2echo": 3.073644743530889e-05,
+            "thermalization_time_factor": 5,
+            "sigma_time_factor": 5,
+            "GEF_frequency_shift": null,
+            "chi": -525000.0,
+            "grid_location": "0,2",
+            "gate_fidelity": {
+                "x180": 0.9991105514125137,
+                "averaged": 0.9994961970718526,
+                "averaged_updated_at": "2026-11-12 22:03:40 GMT+3"
+            },
+            "extras": {},
+            "z": {
+                "operations": {
+                    "const": {
+                        "length": 100,
+                        "id": null,
+                        "digital_marker": null,
+                        "amplitude": 0.1,
+                        "axis_angle": null,
+                        "__class__": "quam.components.pulses.SquarePulse"
+                    }
+                },
+                "id": null,
+                "digital_outputs": {},
+                "sticky": null,
+                "intermediate_frequency": null,
+                "thread": null,
+                "core": null,
+                "opx_output": "#/wiring/qubits/Q1/z/opx_output",
+                "filter_fir_taps": null,
+                "filter_iir_taps": null,
+                "opx_output_offset": null,
+                "independent_offset": 0,
+                "joint_offset": 0.7790484619705509,
+                "min_offset": -0.5,
+                "arbitrary_offset": 0,
+                "flux_point": "joint",
+                "settle_time": 64,
+                "__class__": "quam_builder.architecture.superconducting.components.flux_line.FluxLine"
+            },
+            "freq_vs_flux_01_quad_term": -2030189675.0079176,
+            "phi0_current": 125.3422708552981,
+            "phi0_voltage": 2.506845417105962,
+            "__class__": "quam_builder.architecture.superconducting.qubit.flux_tunable_transmon.FluxTunableTransmon"
+        },
+        "Q2": {
+            "id": "Q2",
+            "macros": {
+                "x": {
+                    "id": "#./inferred_id",
+                    "fidelity": "#../../gate_fidelity/averaged",
+                    "duration": "#./inferred_duration",
+                    "pulse": "x180",
+                    "__class__": "quam.components.macro.qubit_macros.PulseMacro"
+                },
+                "id": {
+                    "id": "#./inferred_id",
+                    "fidelity": 1.0,
+                    "duration": "#./inferred_duration",
+                    "__class__": "quam_builder.architecture.superconducting.custom_gates.single_qubit_gates.IdMacro"
+                },
+                "rz": {
+                    "id": "#./inferred_id",
+                    "fidelity": 1.0,
+                    "duration": "#./inferred_duration",
+                    "__class__": "quam_builder.architecture.superconducting.custom_gates.single_qubit_gates.VirtualZMacro"
+                },
+                "sx": {
+                    "id": "#./inferred_id",
+                    "fidelity": "#../../gate_fidelity/averaged",
+                    "duration": "#./inferred_duration",
+                    "pulse": "x90",
+                    "__class__": "quam.components.macro.qubit_macros.PulseMacro"
+                },
+                "delay": {
+                    "id": "#./inferred_id",
+                    "fidelity": null,
+                    "duration": "#./inferred_duration",
+                    "__class__": "quam_builder.architecture.superconducting.custom_gates.single_qubit_gates.DelayMacro"
+                },
+                "reset": {
+                    "id": "#./inferred_id",
+                    "fidelity": null,
+                    "duration": "#./inferred_duration",
+                    "reset_type": "active",
+                    "pi_pulse": "x180",
+                    "readout_pulse": "readout",
+                    "pi_12_pulse": null,
+                    "max_attempts": 5,
+                    "__class__": "quam_builder.architecture.superconducting.custom_gates.single_qubit_gates.ResetMacro"
+                },
+                "measure": {
+                    "id": "#./inferred_id",
+                    "fidelity": null,
+                    "duration": "#./inferred_duration",
+                    "pulse": "readout",
+                    "__class__": "quam_builder.architecture.superconducting.custom_gates.single_qubit_gates.MeasureMacro"
+                }
+            },
+            "xy": {
+                "extras": {},
+                "operations": {
+                    "x90": "#./x90_DragCosine",
+                    "y90": "#./y90_DragCosine",
+                    "-x90": "#./-x90_DragCosine",
+                    "-y90": "#./-y90_DragCosine",
+                    "x180": "#./x180_DragCosine",
+                    "y180": "#./y180_DragCosine",
+                    "EF_x180": {
+                        "length": 48,
+                        "id": null,
+                        "digital_marker": "ON",
+                        "axis_angle": 0,
+                        "amplitude": 0.039821969412556515,
+                        "alpha": 0.0,
+                        "anharmonicity": 299750000,
+                        "detuning": 0,
+                        "__class__": "quam.components.pulses.DragCosinePulse"
+                    },
+                    "saturation": {
+                        "length": 20000,
+                        "id": null,
+                        "digital_marker": "ON",
+                        "amplitude": 0.018157794820583762,
+                        "axis_angle": 0,
+                        "__class__": "quam.components.pulses.SquarePulse"
+                    },
+                    "x90_Square": {
+                        "length": "#../x180_Square/length",
+                        "id": null,
+                        "digital_marker": "ON",
+                        "amplitude": 0.05,
+                        "axis_angle": 0,
+                        "__class__": "quam.components.pulses.SquarePulse"
+                    },
+                    "y90_Square": {
+                        "length": "#../x180_Square/length",
+                        "id": null,
+                        "digital_marker": "ON",
+                        "amplitude": 0.125,
+                        "axis_angle": 90,
+                        "__class__": "quam.components.pulses.SquarePulse"
+                    },
+                    "-x90_Square": {
+                        "length": "#../x180_Square/length",
+                        "id": null,
+                        "digital_marker": "ON",
+                        "amplitude": -0.125,
+                        "axis_angle": 0,
+                        "__class__": "quam.components.pulses.SquarePulse"
+                    },
+                    "-y90_Square": {
+                        "length": "#../x180_Square/length",
+                        "id": null,
+                        "digital_marker": "ON",
+                        "amplitude": -0.125,
+                        "axis_angle": 90,
+                        "__class__": "quam.components.pulses.SquarePulse"
+                    },
+                    "x180_Square": {
+                        "length": 40,
+                        "id": null,
+                        "digital_marker": "ON",
+                        "amplitude": 0.1,
+                        "axis_angle": 0,
+                        "__class__": "quam.components.pulses.SquarePulse"
+                    },
+                    "y180_Square": {
+                        "length": "#../x180_Square/length",
+                        "id": null,
+                        "digital_marker": "ON",
+                        "amplitude": 0.25,
+                        "axis_angle": 90,
+                        "__class__": "quam.components.pulses.SquarePulse"
+                    },
+                    "x180_Gaussian": {
+                        "length": 48,
+                        "id": null,
+                        "digital_marker": "ON",
+                        "amplitude": 0.0924842403906587,
+                        "sigma": 10,
+                        "axis_angle": 0,
+                        "subtracted": true,
+                        "__class__": "quam.components.pulses.GaussianPulse"
+                    },
+                    "x90_DragCosine": {
+                        "length": "#../x180_DragCosine/length",
+                        "id": null,
+                        "digital_marker": "ON",
+                        "axis_angle": 0,
+                        "amplitude": 0.04578074051278157,
+                        "alpha": "#../x180_DragCosine/alpha",
+                        "anharmonicity": "#../x180_DragCosine/anharmonicity",
+                        "detuning": 0,
+                        "__class__": "quam.components.pulses.DragCosinePulse"
+                    },
+                    "y90_DragCosine": {
+                        "length": "#../x90_DragCosine/length",
+                        "id": null,
+                        "digital_marker": "ON",
+                        "axis_angle": 1.5707963267948966,
+                        "amplitude": "#../x90_DragCosine/amplitude",
+                        "alpha": "#../x90_DragCosine/alpha",
+                        "anharmonicity": "#../x180_DragCosine/anharmonicity",
+                        "detuning": "#../x90_DragCosine/detuning",
+                        "__class__": "quam.components.pulses.DragCosinePulse"
+                    },
+                    "-x90_DragCosine": {
+                        "length": "#../x180_DragCosine/length",
+                        "id": null,
+                        "digital_marker": "ON",
+                        "axis_angle": 3.141592653589793,
+                        "amplitude": "#../x90_DragCosine/amplitude",
+                        "alpha": "#../x90_DragCosine/alpha",
+                        "anharmonicity": "#../x180_DragCosine/anharmonicity",
+                        "detuning": "#../x90_DragCosine/detuning",
+                        "__class__": "quam.components.pulses.DragCosinePulse"
+                    },
+                    "-y90_DragCosine": {
+                        "length": "#../x180_DragCosine/length",
+                        "id": null,
+                        "digital_marker": "ON",
+                        "axis_angle": -1.5707963267948966,
+                        "amplitude": "#../x90_DragCosine/amplitude",
+                        "alpha": "#../x90_DragCosine/alpha",
+                        "anharmonicity": "#../x180_DragCosine/anharmonicity",
+                        "detuning": "#../x90_DragCosine/detuning",
+                        "__class__": "quam.components.pulses.DragCosinePulse"
+                    },
+                    "x180_DragCosine": {
+                        "length": 48,
+                        "id": null,
+                        "digital_marker": "ON",
+                        "axis_angle": 0,
+                        "amplitude": 0.09156148102556314,
+                        "alpha": -0.2999999999999976,
+                        "anharmonicity": 215500000,
+                        "detuning": 0,
+                        "__class__": "quam.components.pulses.DragCosinePulse"
+                    },
+                    "y180_DragCosine": {
+                        "length": "#../x180_DragCosine/length",
+                        "id": null,
+                        "digital_marker": "ON",
+                        "axis_angle": 1.5707963267948966,
+                        "amplitude": "#../x180_DragCosine/amplitude",
+                        "alpha": "#../x180_DragCosine/alpha",
+                        "anharmonicity": "#../x180_DragCosine/anharmonicity",
+                        "detuning": "#../x180_DragCosine/detuning",
+                        "__class__": "quam.components.pulses.DragCosinePulse"
+                    }
+                },
+                "id": null,
+                "digital_outputs": {},
+                "sticky": null,
+                "intermediate_frequency": "#./inferred_intermediate_frequency",
+                "thread": "Q2",
+                "core": null,
+                "LO_frequency": "#./upconverter_frequency",
+                "RF_frequency": 5105940366.018301,
+                "opx_output": "#/wiring/qubits/Q2/xy/opx_output",
+                "upconverter": 1,
+                "__class__": "quam_builder.architecture.superconducting.components.xy_drive.XYDriveMW"
+            },
+            "resonator": {
+                "depletion_time": 3000,
+                "frequency_bare": null,
+                "f_01": 6000430000.0,
+                "f_12": null,
+                "confusion_matrix": [
+                    [
+                        0.9025,
+                        0.0975
+                    ],
+                    [
+                        0.07,
+                        0.93
+                    ]
+                ],
+                "gef_centers": [
+                    [
+                        0.0003809158899403629,
+                        0.0004199158274521483
+                    ],
+                    [
+                        9.85719543421383e-05,
+                        0.0004167819594559055
+                    ],
+                    [
+                        0.0002079788674895857,
+                        0.0005113281879971395
+                    ]
+                ],
+                "gef_confusion_matrix": [
+                    [
+                        0.9395,
+                        0.034,
+                        0.0265
+                    ],
+                    [
+                        0.0945,
+                        0.8265,
+                        0.079
+                    ],
+                    [
+                        0.0605,
+                        0.072,
+                        0.8675
+                    ]
+                ],
+                "GEF_frequency_shift": -500000,
+                "extras": {},
+                "operations": {
+                    "const": {
+                        "length": 100,
+                        "id": null,
+                        "digital_marker": null,
+                        "amplitude": 0.125,
+                        "axis_angle": null,
+                        "__class__": "quam.components.pulses.SquarePulse"
+                    },
+                    "readout": {
+                        "length": 2000,
+                        "id": null,
+                        "digital_marker": "ON",
+                        "amplitude": 0.005847747738452112,
+                        "axis_angle": null,
+                        "threshold": 0.00044819141307657145,
+                        "rus_exit_threshold": 0.00033104906928439607,
+                        "integration_weights": "#./default_integration_weights",
+                        "integration_weights_angle": -765.0787374128066,
+                        "__class__": "quam.components.pulses.SquareReadoutPulse"
+                    },
+                    "readout_GEF": {
+                        "length": 2000,
+                        "id": null,
+                        "digital_marker": "ON",
+                        "amplitude": 0.005847747738452112,
+                        "axis_angle": null,
+                        "threshold": 0.0004436869120061404,
+                        "rus_exit_threshold": 0.0003413567779379236,
+                        "integration_weights": "#./default_integration_weights",
+                        "integration_weights_angle": -99.03582406861128,
+                        "__class__": "quam.components.pulses.SquareReadoutPulse"
+                    }
+                },
+                "id": null,
+                "digital_outputs": {},
+                "sticky": null,
+                "intermediate_frequency": "#./inferred_intermediate_frequency",
+                "thread": "Q2",
+                "core": null,
+                "opx_input": "#/wiring/qubits/Q2/rr/opx_input",
+                "time_of_flight": 416,
+                "smearing": 0,
+                "LO_frequency": "#./upconverter_frequency",
+                "RF_frequency": 6000430000.0,
+                "opx_output": "#/wiring/qubits/Q2/rr/opx_output",
+                "upconverter": 1,
+                "__class__": "quam_builder.architecture.superconducting.components.readout_resonator.ReadoutResonatorMW"
+            },
+            "f_01": 5105940366.018301,
+            "f_12": null,
+            "anharmonicity": 299750000,
+            "T1": 4.5385054746863937e-05,
+            "T2ramsey": 4.9603082051610026e-05,
+            "T2echo": 5.026620561514627e-05,
+            "thermalization_time_factor": 5,
+            "sigma_time_factor": 5,
+            "GEF_frequency_shift": null,
+            "chi": -275000.0,
+            "grid_location": "1,2",
+            "gate_fidelity": {
+                "x180": 0.9992502694675692,
+                "averaged": 0.9986012883271963,
+                "averaged_updated_at": "2026-11-12 22:03:40 GMT+3"
+            },
+            "extras": {},
+            "z": {
+                "operations": {
+                    "z0": {
+                        "length": 48,
+                        "id": null,
+                        "digital_marker": null,
+                        "amplitude": 0,
+                        "axis_angle": null,
+                        "__class__": "quam.components.pulses.SquarePulse"
+                    },
+                    "z90": {
+                        "length": 48,
+                        "id": null,
+                        "digital_marker": null,
+                        "amplitude": 0.015151652963859032,
+                        "axis_angle": null,
+                        "__class__": "quam.components.pulses.SquarePulse"
+                    },
+                    "-z90": {
+                        "length": 48,
+                        "id": null,
+                        "digital_marker": null,
+                        "amplitude": 0.026243432752055408,
+                        "axis_angle": null,
+                        "__class__": "quam.components.pulses.SquarePulse"
+                    },
+                    "z180": {
+                        "length": 48,
+                        "id": null,
+                        "digital_marker": null,
+                        "amplitude": 0.021531188442912404,
+                        "axis_angle": null,
+                        "__class__": "quam.components.pulses.SquarePulse"
+                    },
+                    "const": {
+                        "length": 100,
+                        "id": null,
+                        "digital_marker": null,
+                        "amplitude": 0.1,
+                        "axis_angle": null,
+                        "__class__": "quam.components.pulses.SquarePulse"
+                    }
+                },
+                "id": null,
+                "digital_outputs": {},
+                "sticky": null,
+                "intermediate_frequency": null,
+                "thread": null,
+                "core": null,
+                "opx_output": "#/wiring/qubits/Q2/z/opx_output",
+                "filter_fir_taps": null,
+                "filter_iir_taps": null,
+                "opx_output_offset": null,
+                "independent_offset": 0,
+                "joint_offset": -0.7900981583212392,
+                "min_offset": -0.11837487380882239,
+                "arbitrary_offset": 0,
+                "flux_point": "joint",
+                "settle_time": 64,
+                "__class__": "quam_builder.architecture.superconducting.components.flux_line.FluxLine"
+            },
+            "freq_vs_flux_01_quad_term": -2619130110.0378056,
+            "phi0_current": 110.99230622770091,
+            "phi0_voltage": 2.219846124554018,
+            "__class__": "quam_builder.architecture.superconducting.qubit.flux_tunable_transmon.FluxTunableTransmon"
+        },
+        "Q3": {
+            "id": "Q3",
+            "macros": {
+                "x": {
+                    "id": "#./inferred_id",
+                    "fidelity": "#../../gate_fidelity/averaged",
+                    "duration": "#./inferred_duration",
+                    "pulse": "x180",
+                    "__class__": "quam.components.macro.qubit_macros.PulseMacro"
+                },
+                "id": {
+                    "id": "#./inferred_id",
+                    "fidelity": 1.0,
+                    "duration": "#./inferred_duration",
+                    "__class__": "quam_builder.architecture.superconducting.custom_gates.single_qubit_gates.IdMacro"
+                },
+                "rz": {
+                    "id": "#./inferred_id",
+                    "fidelity": 1.0,
+                    "duration": "#./inferred_duration",
+                    "__class__": "quam_builder.architecture.superconducting.custom_gates.single_qubit_gates.VirtualZMacro"
+                },
+                "sx": {
+                    "id": "#./inferred_id",
+                    "fidelity": "#../../gate_fidelity/averaged",
+                    "duration": "#./inferred_duration",
+                    "pulse": "x90",
+                    "__class__": "quam.components.macro.qubit_macros.PulseMacro"
+                },
+                "delay": {
+                    "id": "#./inferred_id",
+                    "fidelity": null,
+                    "duration": "#./inferred_duration",
+                    "__class__": "quam_builder.architecture.superconducting.custom_gates.single_qubit_gates.DelayMacro"
+                },
+                "reset": {
+                    "id": "#./inferred_id",
+                    "fidelity": null,
+                    "duration": "#./inferred_duration",
+                    "reset_type": "active",
+                    "pi_pulse": "x180",
+                    "readout_pulse": "readout",
+                    "pi_12_pulse": null,
+                    "max_attempts": 5,
+                    "__class__": "quam_builder.architecture.superconducting.custom_gates.single_qubit_gates.ResetMacro"
+                },
+                "measure": {
+                    "id": "#./inferred_id",
+                    "fidelity": null,
+                    "duration": "#./inferred_duration",
+                    "pulse": "readout",
+                    "__class__": "quam_builder.architecture.superconducting.custom_gates.single_qubit_gates.MeasureMacro"
+                }
+            },
+            "xy": {
+                "extras": {},
+                "operations": {
+                    "x90": "#./x90_DragCosine",
+                    "y90": "#./y90_DragCosine",
+                    "-x90": "#./-x90_DragCosine",
+                    "-y90": "#./-y90_DragCosine",
+                    "x180": "#./x180_DragCosine",
+                    "y180": "#./y180_DragCosine",
+                    "EF_x180": {
+                        "length": 48,
+                        "id": null,
+                        "digital_marker": "ON",
+                        "axis_angle": 0,
+                        "amplitude": 0.06206797901771935,
+                        "alpha": 0.0,
+                        "anharmonicity": 298000000,
+                        "detuning": 0,
+                        "__class__": "quam.components.pulses.DragCosinePulse"
+                    },
+                    "saturation": {
+                        "length": 20000,
+                        "id": null,
+                        "digital_marker": "ON",
+                        "amplitude": 0.021577948205837635,
+                        "axis_angle": 0,
+                        "__class__": "quam.components.pulses.SquarePulse"
+                    },
+                    "x90_Square": {
+                        "length": "#../x180_Square/length",
+                        "id": null,
+                        "digital_marker": "ON",
+                        "amplitude": 0.05,
+                        "axis_angle": 0,
+                        "__class__": "quam.components.pulses.SquarePulse"
+                    },
+                    "y90_Square": {
+                        "length": "#../x180_Square/length",
+                        "id": null,
+                        "digital_marker": "ON",
+                        "amplitude": 0.125,
+                        "axis_angle": 90,
+                        "__class__": "quam.components.pulses.SquarePulse"
+                    },
+                    "-x90_Square": {
+                        "length": "#../x180_Square/length",
+                        "id": null,
+                        "digital_marker": "ON",
+                        "amplitude": -0.125,
+                        "axis_angle": 0,
+                        "__class__": "quam.components.pulses.SquarePulse"
+                    },
+                    "-y90_Square": {
+                        "length": "#../x180_Square/length",
+                        "id": null,
+                        "digital_marker": "ON",
+                        "amplitude": -0.125,
+                        "axis_angle": 90,
+                        "__class__": "quam.components.pulses.SquarePulse"
+                    },
+                    "x180_Square": {
+                        "length": 40,
+                        "id": null,
+                        "digital_marker": "ON",
+                        "amplitude": 0.1,
+                        "axis_angle": 0,
+                        "__class__": "quam.components.pulses.SquarePulse"
+                    },
+                    "y180_Square": {
+                        "length": "#../x180_Square/length",
+                        "id": null,
+                        "digital_marker": "ON",
+                        "amplitude": 0.25,
+                        "axis_angle": 90,
+                        "__class__": "quam.components.pulses.SquarePulse"
+                    },
+                    "x180_Gaussian": {
+                        "length": 48,
+                        "id": null,
+                        "digital_marker": "ON",
+                        "amplitude": 0.10812133514170325,
+                        "sigma": 10,
+                        "axis_angle": 0,
+                        "subtracted": true,
+                        "__class__": "quam.components.pulses.GaussianPulse"
+                    },
+                    "x90_DragCosine": {
+                        "length": "#../x180_DragCosine/length",
+                        "id": null,
+                        "digital_marker": "ON",
+                        "axis_angle": 0,
+                        "amplitude": 0.04349964841355747,
+                        "alpha": "#../x180_DragCosine/alpha",
+                        "anharmonicity": "#../x180_DragCosine/anharmonicity",
+                        "detuning": 0,
+                        "__class__": "quam.components.pulses.DragCosinePulse"
+                    },
+                    "y90_DragCosine": {
+                        "length": "#../x90_DragCosine/length",
+                        "id": null,
+                        "digital_marker": "ON",
+                        "axis_angle": 1.5707963267948966,
+                        "amplitude": "#../x90_DragCosine/amplitude",
+                        "alpha": "#../x90_DragCosine/alpha",
+                        "anharmonicity": "#../x180_DragCosine/anharmonicity",
+                        "detuning": "#../x90_DragCosine/detuning",
+                        "__class__": "quam.components.pulses.DragCosinePulse"
+                    },
+                    "-x90_DragCosine": {
+                        "length": "#../x180_DragCosine/length",
+                        "id": null,
+                        "digital_marker": "ON",
+                        "axis_angle": 3.141592653589793,
+                        "amplitude": "#../x90_DragCosine/amplitude",
+                        "alpha": "#../x90_DragCosine/alpha",
+                        "anharmonicity": "#../x180_DragCosine/anharmonicity",
+                        "detuning": "#../x90_DragCosine/detuning",
+                        "__class__": "quam.components.pulses.DragCosinePulse"
+                    },
+                    "-y90_DragCosine": {
+                        "length": "#../x180_DragCosine/length",
+                        "id": null,
+                        "digital_marker": "ON",
+                        "axis_angle": -1.5707963267948966,
+                        "amplitude": "#../x90_DragCosine/amplitude",
+                        "alpha": "#../x90_DragCosine/alpha",
+                        "anharmonicity": "#../x180_DragCosine/anharmonicity",
+                        "detuning": "#../x90_DragCosine/detuning",
+                        "__class__": "quam.components.pulses.DragCosinePulse"
+                    },
+                    "x180_DragCosine": {
+                        "length": 48,
+                        "id": null,
+                        "digital_marker": "ON",
+                        "axis_angle": 0,
+                        "amplitude": 0.08699929682711494,
+                        "alpha": -1.2999999999999985,
+                        "anharmonicity": 215500000,
+                        "detuning": 0,
+                        "__class__": "quam.components.pulses.DragCosinePulse"
+                    },
+                    "y180_DragCosine": {
+                        "length": "#../x180_DragCosine/length",
+                        "id": null,
+                        "digital_marker": "ON",
+                        "axis_angle": 1.5707963267948966,
+                        "amplitude": "#../x180_DragCosine/amplitude",
+                        "alpha": "#../x180_DragCosine/alpha",
+                        "anharmonicity": "#../x180_DragCosine/anharmonicity",
+                        "detuning": "#../x180_DragCosine/detuning",
+                        "__class__": "quam.components.pulses.DragCosinePulse"
+                    }
+                },
+                "id": null,
+                "digital_outputs": {},
+                "sticky": null,
+                "intermediate_frequency": "#./inferred_intermediate_frequency",
+                "thread": "Q3",
+                "core": null,
+                "LO_frequency": "#./upconverter_frequency",
+                "RF_frequency": 5060996997.248518,
+                "opx_output": "#/wiring/qubits/Q3/xy/opx_output",
+                "upconverter": 1,
+                "__class__": "quam_builder.architecture.superconducting.components.xy_drive.XYDriveMW"
+            },
+            "resonator": {
+                "depletion_time": 3000,
+                "frequency_bare": null,
+                "f_01": 6086655000.0,
+                "f_12": null,
+                "confusion_matrix": [
+                    [
+                        0.9295,
+                        0.0705
+                    ],
+                    [
+                        0.067,
+                        0.933
+                    ]
+                ],
+                "gef_centers": [
+                    [
+                        0.000381971864007184,
+                        -9.290221572563267e-05
+                    ],
+                    [
+                        0.0003020011168517785,
+                        0.0002032929623821908
+                    ],
+                    [
+                        0.0004450708664637871,
+                        0.0002100592778408387
+                    ]
+                ],
+                "gef_confusion_matrix": [
+                    [
+                        0.923,
+                        0.0605,
+                        0.0165
+                    ],
+                    [
+                        0.1115,
+                        0.8255,
+                        0.063
+                    ],
+                    [
+                        0.0775,
+                        0.052,
+                        0.8705
+                    ]
+                ],
+                "GEF_frequency_shift": -300000,
+                "extras": {},
+                "operations": {
+                    "const": {
+                        "length": 100,
+                        "id": null,
+                        "digital_marker": null,
+                        "amplitude": 0.1,
+                        "axis_angle": null,
+                        "__class__": "quam.components.pulses.SquarePulse"
+                    },
+                    "readout": {
+                        "length": 1700,
+                        "id": null,
+                        "digital_marker": "ON",
+                        "amplitude": 0.0068782982156145025,
+                        "axis_angle": null,
+                        "threshold": 0.00033098258329929624,
+                        "rus_exit_threshold": 0.00019652847887294346,
+                        "integration_weights": "#./default_integration_weights",
+                        "integration_weights_angle": -736.965058399408,
+                        "__class__": "quam.components.pulses.SquareReadoutPulse"
+                    },
+                    "readout_GEF": {
+                        "length": 3000,
+                        "id": null,
+                        "digital_marker": "ON",
+                        "amplitude": 0.004126978929368702,
+                        "axis_angle": null,
+                        "threshold": 0.00032507330248737916,
+                        "rus_exit_threshold": 0.0001956958304558109,
+                        "integration_weights": "#./default_integration_weights",
+                        "integration_weights_angle": -96.087805075099,
+                        "__class__": "quam.components.pulses.SquareReadoutPulse"
+                    }
+                },
+                "id": null,
+                "digital_outputs": {},
+                "sticky": null,
+                "intermediate_frequency": "#./inferred_intermediate_frequency",
+                "thread": "Q3",
+                "core": null,
+                "opx_input": "#/wiring/qubits/Q3/rr/opx_input",
+                "time_of_flight": 416,
+                "smearing": 0,
+                "LO_frequency": "#./upconverter_frequency",
+                "RF_frequency": 6086655000.0,
+                "opx_output": "#/wiring/qubits/Q3/rr/opx_output",
+                "upconverter": 1,
+                "__class__": "quam_builder.architecture.superconducting.components.readout_resonator.ReadoutResonatorMW"
+            },
+            "f_01": 5060996997.248518,
+            "f_12": null,
+            "anharmonicity": 298000000,
+            "T1": 5.345939273268362e-05,
+            "T2ramsey": 1.6906584533919796e-05,
+            "T2echo": 3.0147238980756355e-05,
+            "thermalization_time_factor": 5,
+            "sigma_time_factor": 5,
+            "GEF_frequency_shift": null,
+            "chi": -262500.0,
+            "grid_location": "2,2",
+            "gate_fidelity": {
+                "x180": 0.9993305215042785,
+                "averaged": 0.9993927616753894,
+                "averaged_updated_at": "2026-11-12 22:03:40 GMT+3"
+            },
+            "extras": {},
+            "z": {
+                "operations": {
+                    "z0": {
+                        "length": 48,
+                        "id": null,
+                        "digital_marker": null,
+                        "amplitude": 0,
+                        "axis_angle": null,
+                        "__class__": "quam.components.pulses.SquarePulse"
+                    },
+                    "z90": {
+                        "length": 48,
+                        "id": null,
+                        "digital_marker": null,
+                        "amplitude": 0.015400554221216351,
+                        "axis_angle": null,
+                        "__class__": "quam.components.pulses.SquarePulse"
+                    },
+                    "-z90": {
+                        "length": 48,
+                        "id": null,
+                        "digital_marker": null,
+                        "amplitude": 0.02680858530237795,
+                        "axis_angle": null,
+                        "__class__": "quam.components.pulses.SquarePulse"
+                    },
+                    "z180": {
+                        "length": 48,
+                        "id": null,
+                        "digital_marker": null,
+                        "amplitude": 0.02199856383009539,
+                        "axis_angle": null,
+                        "__class__": "quam.components.pulses.SquarePulse"
+                    },
+                    "const": {
+                        "length": 100,
+                        "id": null,
+                        "digital_marker": null,
+                        "amplitude": 0.1,
+                        "axis_angle": null,
+                        "__class__": "quam.components.pulses.SquarePulse"
+                    }
+                },
+                "id": null,
+                "digital_outputs": {},
+                "sticky": null,
+                "intermediate_frequency": null,
+                "thread": null,
+                "core": null,
+                "opx_output": "#/wiring/qubits/Q3/z/opx_output",
+                "filter_fir_taps": null,
+                "filter_iir_taps": null,
+                "opx_output_offset": null,
+                "independent_offset": 0,
+                "joint_offset": 0.16481305785313052,
+                "min_offset": -0.5,
+                "arbitrary_offset": 0,
+                "flux_point": "joint",
+                "settle_time": 64,
+                "__class__": "quam_builder.architecture.superconducting.components.flux_line.FluxLine"
+            },
+            "freq_vs_flux_01_quad_term": -2221985805.246233,
+            "phi0_current": 120.30969398842024,
+            "phi0_voltage": 2.406193879768405,
+            "__class__": "quam_builder.architecture.superconducting.qubit.flux_tunable_transmon.FluxTunableTransmon"
+        },
+        "Q4": {
+            "id": "Q4",
+            "macros": {
+                "x": {
+                    "id": "#./inferred_id",
+                    "fidelity": "#../../gate_fidelity/averaged",
+                    "duration": "#./inferred_duration",
+                    "pulse": "x180",
+                    "__class__": "quam.components.macro.qubit_macros.PulseMacro"
+                },
+                "id": {
+                    "id": "#./inferred_id",
+                    "fidelity": 1.0,
+                    "duration": "#./inferred_duration",
+                    "__class__": "quam_builder.architecture.superconducting.custom_gates.single_qubit_gates.IdMacro"
+                },
+                "rz": {
+                    "id": "#./inferred_id",
+                    "fidelity": 1.0,
+                    "duration": "#./inferred_duration",
+                    "__class__": "quam_builder.architecture.superconducting.custom_gates.single_qubit_gates.VirtualZMacro"
+                },
+                "sx": {
+                    "id": "#./inferred_id",
+                    "fidelity": "#../../gate_fidelity/averaged",
+                    "duration": "#./inferred_duration",
+                    "pulse": "x90",
+                    "__class__": "quam.components.macro.qubit_macros.PulseMacro"
+                },
+                "delay": {
+                    "id": "#./inferred_id",
+                    "fidelity": null,
+                    "duration": "#./inferred_duration",
+                    "__class__": "quam_builder.architecture.superconducting.custom_gates.single_qubit_gates.DelayMacro"
+                },
+                "reset": {
+                    "id": "#./inferred_id",
+                    "fidelity": null,
+                    "duration": "#./inferred_duration",
+                    "reset_type": "active",
+                    "pi_pulse": "x180",
+                    "readout_pulse": "readout",
+                    "pi_12_pulse": null,
+                    "max_attempts": 5,
+                    "__class__": "quam_builder.architecture.superconducting.custom_gates.single_qubit_gates.ResetMacro"
+                },
+                "measure": {
+                    "id": "#./inferred_id",
+                    "fidelity": null,
+                    "duration": "#./inferred_duration",
+                    "pulse": "readout",
+                    "__class__": "quam_builder.architecture.superconducting.custom_gates.single_qubit_gates.MeasureMacro"
+                }
+            },
+            "xy": {
+                "extras": {},
+                "operations": {
+                    "x90": "#./x90_DragCosine",
+                    "y90": "#./y90_DragCosine",
+                    "-x90": "#./-x90_DragCosine",
+                    "-y90": "#./-y90_DragCosine",
+                    "x180": "#./x180_DragCosine",
+                    "y180": "#./y180_DragCosine",
+                    "EF_x180": {
+                        "length": 48,
+                        "id": null,
+                        "digital_marker": "ON",
+                        "axis_angle": 0,
+                        "amplitude": 0.08319365147763101,
+                        "alpha": 0.0,
+                        "anharmonicity": 299500000,
+                        "detuning": 0,
+                        "__class__": "quam.components.pulses.DragCosinePulse"
+                    },
+                    "saturation": {
+                        "length": 20000,
+                        "id": null,
+                        "digital_marker": "ON",
+                        "amplitude": 0.015,
+                        "axis_angle": 0,
+                        "__class__": "quam.components.pulses.SquarePulse"
+                    },
+                    "x90_Square": {
+                        "length": "#../x180_Square/length",
+                        "id": null,
+                        "digital_marker": "ON",
+                        "amplitude": 0.05,
+                        "axis_angle": 0,
+                        "__class__": "quam.components.pulses.SquarePulse"
+                    },
+                    "y90_Square": {
+                        "length": "#../x180_Square/length",
+                        "id": null,
+                        "digital_marker": "ON",
+                        "amplitude": 0.125,
+                        "axis_angle": 90,
+                        "__class__": "quam.components.pulses.SquarePulse"
+                    },
+                    "-x90_Square": {
+                        "length": "#../x180_Square/length",
+                        "id": null,
+                        "digital_marker": "ON",
+                        "amplitude": -0.125,
+                        "axis_angle": 0,
+                        "__class__": "quam.components.pulses.SquarePulse"
+                    },
+                    "-y90_Square": {
+                        "length": "#../x180_Square/length",
+                        "id": null,
+                        "digital_marker": "ON",
+                        "amplitude": -0.125,
+                        "axis_angle": 90,
+                        "__class__": "quam.components.pulses.SquarePulse"
+                    },
+                    "x180_Square": {
+                        "length": 40,
+                        "id": null,
+                        "digital_marker": "ON",
+                        "amplitude": 0.1,
+                        "axis_angle": 0,
+                        "__class__": "quam.components.pulses.SquarePulse"
+                    },
+                    "y180_Square": {
+                        "length": "#../x180_Square/length",
+                        "id": null,
+                        "digital_marker": "ON",
+                        "amplitude": 0.25,
+                        "axis_angle": 90,
+                        "__class__": "quam.components.pulses.SquarePulse"
+                    },
+                    "x90_DragCosine": {
+                        "length": "#../x180_DragCosine/length",
+                        "id": null,
+                        "digital_marker": "ON",
+                        "axis_angle": 0,
+                        "amplitude": 0.044260012636371054,
+                        "alpha": "#../x180_DragCosine/alpha",
+                        "anharmonicity": "#../x180_DragCosine/anharmonicity",
+                        "detuning": 0,
+                        "__class__": "quam.components.pulses.DragCosinePulse"
+                    },
+                    "y90_DragCosine": {
+                        "length": "#../x90_DragCosine/length",
+                        "id": null,
+                        "digital_marker": "ON",
+                        "axis_angle": 1.5707963267948966,
+                        "amplitude": "#../x90_DragCosine/amplitude",
+                        "alpha": "#../x90_DragCosine/alpha",
+                        "anharmonicity": "#../x180_DragCosine/anharmonicity",
+                        "detuning": "#../x90_DragCosine/detuning",
+                        "__class__": "quam.components.pulses.DragCosinePulse"
+                    },
+                    "-x90_DragCosine": {
+                        "length": "#../x180_DragCosine/length",
+                        "id": null,
+                        "digital_marker": "ON",
+                        "axis_angle": 3.141592653589793,
+                        "amplitude": "#../x90_DragCosine/amplitude",
+                        "alpha": "#../x90_DragCosine/alpha",
+                        "anharmonicity": "#../x180_DragCosine/anharmonicity",
+                        "detuning": "#../x90_DragCosine/detuning",
+                        "__class__": "quam.components.pulses.DragCosinePulse"
+                    },
+                    "-y90_DragCosine": {
+                        "length": "#../x180_DragCosine/length",
+                        "id": null,
+                        "digital_marker": "ON",
+                        "axis_angle": -1.5707963267948966,
+                        "amplitude": "#../x90_DragCosine/amplitude",
+                        "alpha": "#../x90_DragCosine/alpha",
+                        "anharmonicity": "#../x180_DragCosine/anharmonicity",
+                        "detuning": "#../x90_DragCosine/detuning",
+                        "__class__": "quam.components.pulses.DragCosinePulse"
+                    },
+                    "x180_DragCosine": {
+                        "length": 48,
+                        "id": null,
+                        "digital_marker": "ON",
+                        "axis_angle": 0,
+                        "amplitude": 0.08852002527274211,
+                        "alpha": 0.30000000000000293,
+                        "anharmonicity": 215500000,
+                        "detuning": 0,
+                        "__class__": "quam.components.pulses.DragCosinePulse"
+                    },
+                    "y180_DragCosine": {
+                        "length": "#../x180_DragCosine/length",
+                        "id": null,
+                        "digital_marker": "ON",
+                        "axis_angle": 1.5707963267948966,
+                        "amplitude": "#../x180_DragCosine/amplitude",
+                        "alpha": "#../x180_DragCosine/alpha",
+                        "anharmonicity": "#../x180_DragCosine/anharmonicity",
+                        "detuning": "#../x180_DragCosine/detuning",
+                        "__class__": "quam.components.pulses.DragCosinePulse"
+                    }
+                },
+                "id": null,
+                "digital_outputs": {},
+                "sticky": null,
+                "intermediate_frequency": "#./inferred_intermediate_frequency",
+                "thread": "Q4",
+                "core": null,
+                "LO_frequency": "#./upconverter_frequency",
+                "RF_frequency": 5046283728.631463,
+                "opx_output": "#/wiring/qubits/Q4/xy/opx_output",
+                "upconverter": 1,
+                "__class__": "quam_builder.architecture.superconducting.components.xy_drive.XYDriveMW"
+            },
+            "resonator": {
+                "depletion_time": 3000,
+                "frequency_bare": null,
+                "f_01": 6206795000.0,
+                "f_12": null,
+                "confusion_matrix": [
+                    [
+                        0.9005,
+                        0.0995
+                    ],
+                    [
+                        0.1145,
+                        0.8855
+                    ]
+                ],
+                "gef_centers": [
+                    [
+                        0.0003643625735246959,
+                        -4.262027198047262e-05
+                    ],
+                    [
+                        0.00025519428383897276,
+                        0.0002282163981566037
+                    ],
+                    [
+                        0.00037186657267666054,
+                        0.00024377935680980174
+                    ]
+                ],
+                "gef_confusion_matrix": [
+                    [
+                        0.91,
+                        0.055,
+                        0.035
+                    ],
+                    [
+                        0.116,
+                        0.8005,
+                        0.0835
+                    ],
+                    [
+                        0.0855,
+                        0.117,
+                        0.7975
+                    ]
+                ],
+                "GEF_frequency_shift": -300000,
+                "extras": {},
+                "operations": {
+                    "const": {
+                        "length": 100,
+                        "id": null,
+                        "digital_marker": null,
+                        "amplitude": 0.125,
+                        "axis_angle": null,
+                        "__class__": "quam.components.pulses.SquarePulse"
+                    },
+                    "readout": {
+                        "length": 2000,
+                        "id": null,
+                        "digital_marker": "ON",
+                        "amplitude": 0.0056507709725253045,
+                        "axis_angle": null,
+                        "threshold": 0.0003273531320341516,
+                        "rus_exit_threshold": 0.00020318865477805177,
+                        "integration_weights": "#./default_integration_weights",
+                        "integration_weights_angle": -731.9529445866374,
+                        "__class__": "quam.components.pulses.SquareReadoutPulse"
+                    },
+                    "readout_GEF": {
+                        "length": 3000,
+                        "id": null,
+                        "digital_marker": "ON",
+                        "amplitude": 0.0033904625835151827,
+                        "axis_angle": null,
+                        "threshold": 0.00032309067643042946,
+                        "rus_exit_threshold": 0.0002361497196624649,
+                        "integration_weights": "#./default_integration_weights",
+                        "integration_weights_angle": -84.81032594267191,
+                        "__class__": "quam.components.pulses.SquareReadoutPulse"
+                    }
+                },
+                "id": null,
+                "digital_outputs": {},
+                "sticky": null,
+                "intermediate_frequency": "#./inferred_intermediate_frequency",
+                "thread": "Q4",
+                "core": null,
+                "opx_input": "#/wiring/qubits/Q4/rr/opx_input",
+                "time_of_flight": 416,
+                "smearing": 0,
+                "LO_frequency": "#./upconverter_frequency",
+                "RF_frequency": 6206795000.0,
+                "opx_output": "#/wiring/qubits/Q4/rr/opx_output",
+                "upconverter": 1,
+                "__class__": "quam_builder.architecture.superconducting.components.readout_resonator.ReadoutResonatorMW"
+            },
+            "f_01": 5046283728.631463,
+            "f_12": null,
+            "anharmonicity": 299500000,
+            "T1": 0.00010011149650478621,
+            "T2ramsey": 3.0190454007748613e-05,
+            "T2echo": 3.949348374377797e-05,
+            "thermalization_time_factor": 5,
+            "sigma_time_factor": 5,
+            "GEF_frequency_shift": null,
+            "chi": -275000.0,
+            "grid_location": "2,1",
+            "gate_fidelity": {
+                "x180": 0.9988916555484036,
+                "averaged": 0.9981465661242995,
+                "averaged_updated_at": "2026-11-12 22:03:40 GMT+3"
+            },
+            "extras": {},
+            "z": {
+                "operations": {
+                    "z0": {
+                        "length": 48,
+                        "id": null,
+                        "digital_marker": null,
+                        "amplitude": 0,
+                        "axis_angle": null,
+                        "__class__": "quam.components.pulses.SquarePulse"
+                    },
+                    "z90": {
+                        "length": 48,
+                        "id": null,
+                        "digital_marker": null,
+                        "amplitude": 0.017537318992028202,
+                        "axis_angle": null,
+                        "__class__": "quam.components.pulses.SquarePulse"
+                    },
+                    "-z90": {
+                        "length": 48,
+                        "id": null,
+                        "digital_marker": null,
+                        "amplitude": 0.03037552752273545,
+                        "axis_angle": null,
+                        "__class__": "quam.components.pulses.SquarePulse"
+                    },
+                    "z180": {
+                        "length": 48,
+                        "id": null,
+                        "digital_marker": null,
+                        "amplitude": 0.02467750679435859,
+                        "axis_angle": null,
+                        "__class__": "quam.components.pulses.SquarePulse"
+                    },
+                    "const": {
+                        "length": 100,
+                        "id": null,
+                        "digital_marker": null,
+                        "amplitude": 0.1,
+                        "axis_angle": null,
+                        "__class__": "quam.components.pulses.SquarePulse"
+                    }
+                },
+                "id": null,
+                "digital_outputs": {},
+                "sticky": null,
+                "intermediate_frequency": null,
+                "thread": null,
+                "core": null,
+                "opx_output": "#/wiring/qubits/Q4/z/opx_output",
+                "filter_fir_taps": null,
+                "filter_iir_taps": null,
+                "opx_output_offset": null,
+                "independent_offset": 0,
+                "joint_offset": 0.5615468918228065,
+                "min_offset": 0.5,
+                "arbitrary_offset": 0,
+                "flux_point": "joint",
+                "settle_time": 64,
+                "__class__": "quam_builder.architecture.superconducting.components.flux_line.FluxLine"
+            },
+            "freq_vs_flux_01_quad_term": -1718319287.152785,
+            "phi0_current": 136.0616762226448,
+            "phi0_voltage": 2.7212335244528956,
+            "__class__": "quam_builder.architecture.superconducting.qubit.flux_tunable_transmon.FluxTunableTransmon"
+        },
+        "Q5": {
+            "id": "Q5",
+            "macros": {
+                "x": {
+                    "id": "#./inferred_id",
+                    "fidelity": "#../../gate_fidelity/averaged",
+                    "duration": "#./inferred_duration",
+                    "pulse": "x180",
+                    "__class__": "quam.components.macro.qubit_macros.PulseMacro"
+                },
+                "id": {
+                    "id": "#./inferred_id",
+                    "fidelity": 1.0,
+                    "duration": "#./inferred_duration",
+                    "__class__": "quam_builder.architecture.superconducting.custom_gates.single_qubit_gates.IdMacro"
+                },
+                "rz": {
+                    "id": "#./inferred_id",
+                    "fidelity": 1.0,
+                    "duration": "#./inferred_duration",
+                    "__class__": "quam_builder.architecture.superconducting.custom_gates.single_qubit_gates.VirtualZMacro"
+                },
+                "sx": {
+                    "id": "#./inferred_id",
+                    "fidelity": "#../../gate_fidelity/averaged",
+                    "duration": "#./inferred_duration",
+                    "pulse": "x90",
+                    "__class__": "quam.components.macro.qubit_macros.PulseMacro"
+                },
+                "delay": {
+                    "id": "#./inferred_id",
+                    "fidelity": null,
+                    "duration": "#./inferred_duration",
+                    "__class__": "quam_builder.architecture.superconducting.custom_gates.single_qubit_gates.DelayMacro"
+                },
+                "reset": {
+                    "id": "#./inferred_id",
+                    "fidelity": null,
+                    "duration": "#./inferred_duration",
+                    "reset_type": "active",
+                    "pi_pulse": "x180",
+                    "readout_pulse": "readout",
+                    "pi_12_pulse": null,
+                    "max_attempts": 5,
+                    "__class__": "quam_builder.architecture.superconducting.custom_gates.single_qubit_gates.ResetMacro"
+                },
+                "measure": {
+                    "id": "#./inferred_id",
+                    "fidelity": null,
+                    "duration": "#./inferred_duration",
+                    "pulse": "readout",
+                    "__class__": "quam_builder.architecture.superconducting.custom_gates.single_qubit_gates.MeasureMacro"
+                }
+            },
+            "xy": {
+                "extras": {},
+                "operations": {
+                    "x90": "#./x90_DragCosine",
+                    "y90": "#./y90_DragCosine",
+                    "-x90": "#./-x90_DragCosine",
+                    "-y90": "#./-y90_DragCosine",
+                    "x180": "#./x180_DragCosine",
+                    "y180": "#./y180_DragCosine",
+                    "EF_x180": {
+                        "length": 48,
+                        "id": null,
+                        "digital_marker": "ON",
+                        "axis_angle": 0,
+                        "amplitude": 0.04459508872714315,
+                        "alpha": 0.0,
+                        "anharmonicity": 293800000,
+                        "detuning": 0,
+                        "__class__": "quam.components.pulses.DragCosinePulse"
+                    },
+                    "saturation": {
+                        "length": 20000,
+                        "id": null,
+                        "digital_marker": "ON",
+                        "amplitude": 0.021577948205837635,
+                        "axis_angle": 0,
+                        "__class__": "quam.components.pulses.SquarePulse"
+                    },
+                    "x90_Square": {
+                        "length": "#../x180_Square/length",
+                        "id": null,
+                        "digital_marker": "ON",
+                        "amplitude": 0.05,
+                        "axis_angle": 0,
+                        "__class__": "quam.components.pulses.SquarePulse"
+                    },
+                    "y90_Square": {
+                        "length": "#../x180_Square/length",
+                        "id": null,
+                        "digital_marker": "ON",
+                        "amplitude": 0.125,
+                        "axis_angle": 90,
+                        "__class__": "quam.components.pulses.SquarePulse"
+                    },
+                    "-x90_Square": {
+                        "length": "#../x180_Square/length",
+                        "id": null,
+                        "digital_marker": "ON",
+                        "amplitude": -0.125,
+                        "axis_angle": 0,
+                        "__class__": "quam.components.pulses.SquarePulse"
+                    },
+                    "-y90_Square": {
+                        "length": "#../x180_Square/length",
+                        "id": null,
+                        "digital_marker": "ON",
+                        "amplitude": -0.125,
+                        "axis_angle": 90,
+                        "__class__": "quam.components.pulses.SquarePulse"
+                    },
+                    "x180_Square": {
+                        "length": 40,
+                        "id": null,
+                        "digital_marker": "ON",
+                        "amplitude": 0.1,
+                        "axis_angle": 0,
+                        "__class__": "quam.components.pulses.SquarePulse"
+                    },
+                    "y180_Square": {
+                        "length": "#../x180_Square/length",
+                        "id": null,
+                        "digital_marker": "ON",
+                        "amplitude": 0.25,
+                        "axis_angle": 90,
+                        "__class__": "quam.components.pulses.SquarePulse"
+                    },
+                    "x90_DragCosine": {
+                        "length": "#../x180_DragCosine/length",
+                        "id": null,
+                        "digital_marker": "ON",
+                        "axis_angle": 0,
+                        "amplitude": 0.04021617579764709,
+                        "alpha": "#../x180_DragCosine/alpha",
+                        "anharmonicity": "#../x180_DragCosine/anharmonicity",
+                        "detuning": 0,
+                        "__class__": "quam.components.pulses.DragCosinePulse"
+                    },
+                    "y90_DragCosine": {
+                        "length": "#../x90_DragCosine/length",
+                        "id": null,
+                        "digital_marker": "ON",
+                        "axis_angle": 1.5707963267948966,
+                        "amplitude": "#../x90_DragCosine/amplitude",
+                        "alpha": "#../x90_DragCosine/alpha",
+                        "anharmonicity": "#../x180_DragCosine/anharmonicity",
+                        "detuning": "#../x90_DragCosine/detuning",
+                        "__class__": "quam.components.pulses.DragCosinePulse"
+                    },
+                    "-x90_DragCosine": {
+                        "length": "#../x180_DragCosine/length",
+                        "id": null,
+                        "digital_marker": "ON",
+                        "axis_angle": 3.141592653589793,
+                        "amplitude": "#../x90_DragCosine/amplitude",
+                        "alpha": "#../x90_DragCosine/alpha",
+                        "anharmonicity": "#../x180_DragCosine/anharmonicity",
+                        "detuning": "#../x90_DragCosine/detuning",
+                        "__class__": "quam.components.pulses.DragCosinePulse"
+                    },
+                    "-y90_DragCosine": {
+                        "length": "#../x180_DragCosine/length",
+                        "id": null,
+                        "digital_marker": "ON",
+                        "axis_angle": -1.5707963267948966,
+                        "amplitude": "#../x90_DragCosine/amplitude",
+                        "alpha": "#../x90_DragCosine/alpha",
+                        "anharmonicity": "#../x180_DragCosine/anharmonicity",
+                        "detuning": "#../x90_DragCosine/detuning",
+                        "__class__": "quam.components.pulses.DragCosinePulse"
+                    },
+                    "x180_DragCosine": {
+                        "length": 48,
+                        "id": null,
+                        "digital_marker": "ON",
+                        "axis_angle": 0,
+                        "amplitude": 0.08043235159529417,
+                        "alpha": -0.1999999999999975,
+                        "anharmonicity": 215500000,
+                        "detuning": 0,
+                        "__class__": "quam.components.pulses.DragCosinePulse"
+                    },
+                    "y180_DragCosine": {
+                        "length": "#../x180_DragCosine/length",
+                        "id": null,
+                        "digital_marker": "ON",
+                        "axis_angle": 1.5707963267948966,
+                        "amplitude": "#../x180_DragCosine/amplitude",
+                        "alpha": "#../x180_DragCosine/alpha",
+                        "anharmonicity": "#../x180_DragCosine/anharmonicity",
+                        "detuning": "#../x180_DragCosine/detuning",
+                        "__class__": "quam.components.pulses.DragCosinePulse"
+                    }
+                },
+                "id": null,
+                "digital_outputs": {},
+                "sticky": null,
+                "intermediate_frequency": "#./inferred_intermediate_frequency",
+                "thread": "Q5",
+                "core": null,
+                "LO_frequency": "#./upconverter_frequency",
+                "RF_frequency": 5096524113.739254,
+                "opx_output": "#/wiring/qubits/Q5/xy/opx_output",
+                "upconverter": 1,
+                "__class__": "quam_builder.architecture.superconducting.components.xy_drive.XYDriveMW"
+            },
+            "resonator": {
+                "depletion_time": 3000,
+                "frequency_bare": null,
+                "f_01": 6302515000.0,
+                "f_12": null,
+                "confusion_matrix": [
+                    [
+                        0.8785,
+                        0.1215
+                    ],
+                    [
+                        0.157,
+                        0.843
+                    ]
+                ],
+                "gef_centers": [
+                    [
+                        0.0003033407175795547,
+                        0.0001955397410794054
+                    ],
+                    [
+                        9.59078955690571e-05,
+                        0.00017151872154171088
+                    ],
+                    [
+                        0.00012584864354082435,
+                        0.00030244702408156705
+                    ]
+                ],
+                "gef_confusion_matrix": [
+                    [
+                        0.9028,
+                        0.0822,
+                        0.015
+                    ],
+                    [
+                        0.152,
+                        0.8192,
+                        0.0288
+                    ],
+                    [
+                        0.0852,
+                        0.0778,
+                        0.837
+                    ]
+                ],
+                "GEF_frequency_shift": -500000,
+                "extras": {},
+                "operations": {
+                    "const": {
+                        "length": 100,
+                        "id": null,
+                        "digital_marker": null,
+                        "amplitude": 0.125,
+                        "axis_angle": null,
+                        "__class__": "quam.components.pulses.SquarePulse"
+                    },
+                    "readout": {
+                        "length": 2000,
+                        "id": null,
+                        "digital_marker": "ON",
+                        "amplitude": 0.004622360156302947,
+                        "axis_angle": null,
+                        "threshold": 0.000281000147818879,
+                        "rus_exit_threshold": 0.00019876380662271618,
+                        "integration_weights": "#./default_integration_weights",
+                        "integration_weights_angle": -728.2212806453538,
+                        "__class__": "quam.components.pulses.SquareReadoutPulse"
+                    },
+                    "readout_GEF": {
+                        "length": 3000,
+                        "id": null,
+                        "digital_marker": "ON",
+                        "amplitude": 0.004631604876615553,
+                        "axis_angle": null,
+                        "threshold": 0.00027181150312984557,
+                        "rus_exit_threshold": 0.00021586897425801075,
+                        "integration_weights": "#./default_integration_weights",
+                        "integration_weights_angle": -93.60566574635185,
+                        "__class__": "quam.components.pulses.SquareReadoutPulse"
+                    }
+                },
+                "id": null,
+                "digital_outputs": {},
+                "sticky": null,
+                "intermediate_frequency": "#./inferred_intermediate_frequency",
+                "thread": "Q5",
+                "core": null,
+                "opx_input": "#/wiring/qubits/Q5/rr/opx_input",
+                "time_of_flight": 416,
+                "smearing": 0,
+                "LO_frequency": "#./upconverter_frequency",
+                "RF_frequency": 6302515000.0,
+                "opx_output": "#/wiring/qubits/Q5/rr/opx_output",
+                "upconverter": 1,
+                "__class__": "quam_builder.architecture.superconducting.components.readout_resonator.ReadoutResonatorMW"
+            },
+            "f_01": 5096524113.739254,
+            "f_12": null,
+            "anharmonicity": 293800000,
+            "T1": 4.5159262440271676e-05,
+            "T2ramsey": 2.411789561699084e-05,
+            "T2echo": 2.2144184181539205e-05,
+            "thermalization_time_factor": 5,
+            "sigma_time_factor": 5,
+            "GEF_frequency_shift": null,
+            "chi": -175000.0,
+            "grid_location": "1,1",
+            "gate_fidelity": {
+                "x180": 0.9988256651151424,
+                "averaged": 0.9995599328682127,
+                "averaged_updated_at": "2026-11-12 22:03:40 GMT+3"
+            },
+            "extras": {},
+            "z": {
+                "operations": {
+                    "z0": {
+                        "length": 48,
+                        "id": null,
+                        "digital_marker": null,
+                        "amplitude": 0,
+                        "axis_angle": null,
+                        "__class__": "quam.components.pulses.SquarePulse"
+                    },
+                    "z90": {
+                        "length": 48,
+                        "id": null,
+                        "digital_marker": null,
+                        "amplitude": 0.008198709086025924,
+                        "axis_angle": null,
+                        "__class__": "quam.components.pulses.SquarePulse"
+                    },
+                    "-z90": {
+                        "length": 48,
+                        "id": null,
+                        "digital_marker": null,
+                        "amplitude": 0.014129931038282084,
+                        "axis_angle": null,
+                        "__class__": "quam.components.pulses.SquarePulse"
+                    },
+                    "z180": {
+                        "length": 48,
+                        "id": null,
+                        "digital_marker": null,
+                        "amplitude": 0.011594725583409387,
+                        "axis_angle": null,
+                        "__class__": "quam.components.pulses.SquarePulse"
+                    },
+                    "const": {
+                        "length": 100,
+                        "id": null,
+                        "digital_marker": null,
+                        "amplitude": 0.1,
+                        "axis_angle": null,
+                        "__class__": "quam.components.pulses.SquarePulse"
+                    }
+                },
+                "id": null,
+                "digital_outputs": {},
+                "sticky": null,
+                "intermediate_frequency": null,
+                "thread": null,
+                "core": null,
+                "opx_output": "#/wiring/qubits/Q5/z/opx_output",
+                "filter_fir_taps": null,
+                "filter_iir_taps": null,
+                "opx_output_offset": null,
+                "independent_offset": 0,
+                "joint_offset": -0.15721846010595497,
+                "min_offset": 0.5,
+                "arbitrary_offset": 0,
+                "flux_point": "joint",
+                "settle_time": 64,
+                "__class__": "quam_builder.architecture.superconducting.components.flux_line.FluxLine"
+            },
+            "freq_vs_flux_01_quad_term": -1960345879.0579283,
+            "phi0_current": 127.16767794584914,
+            "phi0_voltage": 2.5433535589169827,
+            "__class__": "quam_builder.architecture.superconducting.qubit.flux_tunable_transmon.FluxTunableTransmon"
+        },
+        "Q6": {
+            "id": "Q6",
+            "macros": {
+                "x": {
+                    "id": "#./inferred_id",
+                    "fidelity": "#../../gate_fidelity/averaged",
+                    "duration": "#./inferred_duration",
+                    "pulse": "x180",
+                    "__class__": "quam.components.macro.qubit_macros.PulseMacro"
+                },
+                "id": {
+                    "id": "#./inferred_id",
+                    "fidelity": 1.0,
+                    "duration": "#./inferred_duration",
+                    "__class__": "quam_builder.architecture.superconducting.custom_gates.single_qubit_gates.IdMacro"
+                },
+                "rz": {
+                    "id": "#./inferred_id",
+                    "fidelity": 1.0,
+                    "duration": "#./inferred_duration",
+                    "__class__": "quam_builder.architecture.superconducting.custom_gates.single_qubit_gates.VirtualZMacro"
+                },
+                "sx": {
+                    "id": "#./inferred_id",
+                    "fidelity": "#../../gate_fidelity/averaged",
+                    "duration": "#./inferred_duration",
+                    "pulse": "x90",
+                    "__class__": "quam.components.macro.qubit_macros.PulseMacro"
+                },
+                "delay": {
+                    "id": "#./inferred_id",
+                    "fidelity": null,
+                    "duration": "#./inferred_duration",
+                    "__class__": "quam_builder.architecture.superconducting.custom_gates.single_qubit_gates.DelayMacro"
+                },
+                "reset": {
+                    "id": "#./inferred_id",
+                    "fidelity": null,
+                    "duration": "#./inferred_duration",
+                    "reset_type": "active",
+                    "pi_pulse": "x180",
+                    "readout_pulse": "readout",
+                    "pi_12_pulse": null,
+                    "max_attempts": 5,
+                    "__class__": "quam_builder.architecture.superconducting.custom_gates.single_qubit_gates.ResetMacro"
+                },
+                "measure": {
+                    "id": "#./inferred_id",
+                    "fidelity": null,
+                    "duration": "#./inferred_duration",
+                    "pulse": "readout",
+                    "__class__": "quam_builder.architecture.superconducting.custom_gates.single_qubit_gates.MeasureMacro"
+                }
+            },
+            "xy": {
+                "extras": {},
+                "operations": {
+                    "x90": "#./x90_DragCosine",
+                    "y90": "#./y90_DragCosine",
+                    "-x90": "#./-x90_DragCosine",
+                    "-y90": "#./-y90_DragCosine",
+                    "x180": "#./x180_DragCosine",
+                    "y180": "#./y180_DragCosine",
+                    "EF_x180": {
+                        "length": 48,
+                        "id": null,
+                        "digital_marker": "ON",
+                        "axis_angle": 0,
+                        "amplitude": 0.08387517282577457,
+                        "alpha": 0.0,
+                        "anharmonicity": 294650000,
+                        "detuning": 0,
+                        "__class__": "quam.components.pulses.DragCosinePulse"
+                    },
+                    "saturation": {
+                        "length": 20000,
+                        "id": null,
+                        "digital_marker": "ON",
+                        "amplitude": 0.02,
+                        "axis_angle": 0,
+                        "__class__": "quam.components.pulses.SquarePulse"
+                    },
+                    "x90_Square": {
+                        "length": "#../x180_Square/length",
+                        "id": null,
+                        "digital_marker": "ON",
+                        "amplitude": 0.05,
+                        "axis_angle": 0,
+                        "__class__": "quam.components.pulses.SquarePulse"
+                    },
+                    "y90_Square": {
+                        "length": "#../x180_Square/length",
+                        "id": null,
+                        "digital_marker": "ON",
+                        "amplitude": 0.125,
+                        "axis_angle": 90,
+                        "__class__": "quam.components.pulses.SquarePulse"
+                    },
+                    "-x90_Square": {
+                        "length": "#../x180_Square/length",
+                        "id": null,
+                        "digital_marker": "ON",
+                        "amplitude": -0.125,
+                        "axis_angle": 0,
+                        "__class__": "quam.components.pulses.SquarePulse"
+                    },
+                    "-y90_Square": {
+                        "length": "#../x180_Square/length",
+                        "id": null,
+                        "digital_marker": "ON",
+                        "amplitude": -0.125,
+                        "axis_angle": 90,
+                        "__class__": "quam.components.pulses.SquarePulse"
+                    },
+                    "x180_Square": {
+                        "length": 20,
+                        "id": null,
+                        "digital_marker": "ON",
+                        "amplitude": 0.2,
+                        "axis_angle": 0,
+                        "__class__": "quam.components.pulses.SquarePulse"
+                    },
+                    "y180_Square": {
+                        "length": "#../x180_Square/length",
+                        "id": null,
+                        "digital_marker": "ON",
+                        "amplitude": 0.25,
+                        "axis_angle": 90,
+                        "__class__": "quam.components.pulses.SquarePulse"
+                    },
+                    "x90_DragCosine": {
+                        "length": "#../x180_DragCosine/length",
+                        "id": null,
+                        "digital_marker": "ON",
+                        "axis_angle": 0,
+                        "amplitude": 0.04674453299088497,
+                        "alpha": "#../x180_DragCosine/alpha",
+                        "anharmonicity": "#../x180_DragCosine/anharmonicity",
+                        "detuning": 0,
+                        "__class__": "quam.components.pulses.DragCosinePulse"
+                    },
+                    "y90_DragCosine": {
+                        "length": "#../x90_DragCosine/length",
+                        "id": null,
+                        "digital_marker": "ON",
+                        "axis_angle": 1.5707963267948966,
+                        "amplitude": "#../x90_DragCosine/amplitude",
+                        "alpha": "#../x90_DragCosine/alpha",
+                        "anharmonicity": "#../x180_DragCosine/anharmonicity",
+                        "detuning": "#../x90_DragCosine/detuning",
+                        "__class__": "quam.components.pulses.DragCosinePulse"
+                    },
+                    "-x90_DragCosine": {
+                        "length": "#../x180_DragCosine/length",
+                        "id": null,
+                        "digital_marker": "ON",
+                        "axis_angle": 3.141592653589793,
+                        "amplitude": "#../x90_DragCosine/amplitude",
+                        "alpha": "#../x90_DragCosine/alpha",
+                        "anharmonicity": "#../x180_DragCosine/anharmonicity",
+                        "detuning": "#../x90_DragCosine/detuning",
+                        "__class__": "quam.components.pulses.DragCosinePulse"
+                    },
+                    "-y90_DragCosine": {
+                        "length": "#../x180_DragCosine/length",
+                        "id": null,
+                        "digital_marker": "ON",
+                        "axis_angle": -1.5707963267948966,
+                        "amplitude": "#../x90_DragCosine/amplitude",
+                        "alpha": "#../x90_DragCosine/alpha",
+                        "anharmonicity": "#../x180_DragCosine/anharmonicity",
+                        "detuning": "#../x90_DragCosine/detuning",
+                        "__class__": "quam.components.pulses.DragCosinePulse"
+                    },
+                    "x180_DragCosine": {
+                        "length": 48,
+                        "id": null,
+                        "digital_marker": "ON",
+                        "axis_angle": 0,
+                        "amplitude": 0.09348906598176994,
+                        "alpha": 0.20000000000000284,
+                        "anharmonicity": 215500000,
+                        "detuning": 0,
+                        "__class__": "quam.components.pulses.DragCosinePulse"
+                    },
+                    "y180_DragCosine": {
+                        "length": "#../x180_DragCosine/length",
+                        "id": null,
+                        "digital_marker": "ON",
+                        "axis_angle": 1.5707963267948966,
+                        "amplitude": "#../x180_DragCosine/amplitude",
+                        "alpha": "#../x180_DragCosine/alpha",
+                        "anharmonicity": "#../x180_DragCosine/anharmonicity",
+                        "detuning": "#../x180_DragCosine/detuning",
+                        "__class__": "quam.components.pulses.DragCosinePulse"
+                    }
+                },
+                "id": null,
+                "digital_outputs": {},
+                "sticky": null,
+                "intermediate_frequency": "#./inferred_intermediate_frequency",
+                "thread": "Q6",
+                "core": null,
+                "LO_frequency": "#./upconverter_frequency",
+                "RF_frequency": 5095836292.841872,
+                "opx_output": "#/wiring/qubits/Q6/xy/opx_output",
+                "upconverter": 1,
+                "__class__": "quam_builder.architecture.superconducting.components.xy_drive.XYDriveMW"
+            },
+            "resonator": {
+                "depletion_time": 3000,
+                "frequency_bare": null,
+                "f_01": 6403095000.0,
+                "f_12": null,
+                "confusion_matrix": [
+                    [
+                        0.9685,
+                        0.0315
+                    ],
+                    [
+                        0.111,
+                        0.889
+                    ]
+                ],
+                "gef_centers": [
+                    [
+                        0.0006310542143197953,
+                        0.00024263659036275248
+                    ],
+                    [
+                        0.00032934646485820293,
+                        0.0001423588485501861
+                    ],
+                    [
+                        0.0002875118001977509,
+                        0.00039584792400327706
+                    ]
+                ],
+                "gef_confusion_matrix": [
+                    [
+                        0.8835,
+                        0.0892,
+                        0.0273
+                    ],
+                    [
+                        0.1277,
+                        0.8375,
+                        0.0348
+                    ],
+                    [
+                        0.073,
+                        0.1092,
+                        0.8178
+                    ]
+                ],
+                "GEF_frequency_shift": -500000,
+                "extras": {},
+                "operations": {
+                    "const": {
+                        "length": 100,
+                        "id": null,
+                        "digital_marker": null,
+                        "amplitude": 0.1,
+                        "axis_angle": null,
+                        "__class__": "quam.components.pulses.SquarePulse"
+                    },
+                    "readout": {
+                        "length": 2000,
+                        "id": null,
+                        "digital_marker": "ON",
+                        "amplitude": 0.009254668249120386,
+                        "axis_angle": null,
+                        "threshold": 0.0004279683442330307,
+                        "rus_exit_threshold": 0.0003058415953927695,
+                        "integration_weights": "#./default_integration_weights",
+                        "integration_weights_angle": 4.859880879121619,
+                        "__class__": "quam.components.pulses.SquareReadoutPulse"
+                    },
+                    "readout_GEF": {
+                        "length": 3000,
+                        "id": null,
+                        "digital_marker": "ON",
+                        "amplitude": 0.003886960664630562,
+                        "axis_angle": null,
+                        "threshold": 0.0004503383906066213,
+                        "rus_exit_threshold": 0.0002935894011809736,
+                        "integration_weights": "#./default_integration_weights",
+                        "integration_weights_angle": -95.67975667689102,
+                        "__class__": "quam.components.pulses.SquareReadoutPulse"
+                    }
+                },
+                "id": null,
+                "digital_outputs": {},
+                "sticky": null,
+                "intermediate_frequency": "#./inferred_intermediate_frequency",
+                "thread": "Q6",
+                "core": null,
+                "opx_input": "#/wiring/qubits/Q6/rr/opx_input",
+                "time_of_flight": 416,
+                "smearing": 0,
+                "LO_frequency": "#./upconverter_frequency",
+                "RF_frequency": 6403095000.0,
+                "opx_output": "#/wiring/qubits/Q6/rr/opx_output",
+                "upconverter": 1,
+                "__class__": "quam_builder.architecture.superconducting.components.readout_resonator.ReadoutResonatorMW"
+            },
+            "f_01": 5095836292.841872,
+            "f_12": null,
+            "anharmonicity": 294650000,
+            "T1": 4.896563854585484e-05,
+            "T2ramsey": 1.3689030867927327e-05,
+            "T2echo": 3.103642525950859e-05,
+            "thermalization_time_factor": 5,
+            "sigma_time_factor": 5,
+            "GEF_frequency_shift": null,
+            "chi": -275000.0,
+            "grid_location": "0,1",
+            "gate_fidelity": {
+                "x180": 0.9989686375275861,
+                "averaged": 0.9934613271187014,
+                "averaged_updated_at": "2026-11-12 22:03:40 GMT+3"
+            },
+            "extras": {},
+            "z": {
+                "operations": {
+                    "z0": {
+                        "length": 48,
+                        "id": null,
+                        "digital_marker": null,
+                        "amplitude": 0,
+                        "axis_angle": null,
+                        "__class__": "quam.components.pulses.SquarePulse"
+                    },
+                    "z90": {
+                        "length": 48,
+                        "id": null,
+                        "digital_marker": null,
+                        "amplitude": 0.018092837171983473,
+                        "axis_angle": null,
+                        "__class__": "quam.components.pulses.SquarePulse"
+                    },
+                    "-z90": {
+                        "length": 48,
+                        "id": null,
+                        "digital_marker": null,
+                        "amplitude": 0.03133771323494617,
+                        "axis_angle": null,
+                        "__class__": "quam.components.pulses.SquarePulse"
+                    },
+                    "z180": {
+                        "length": 48,
+                        "id": null,
+                        "digital_marker": null,
+                        "amplitude": 0.0255871357104271,
+                        "axis_angle": null,
+                        "__class__": "quam.components.pulses.SquarePulse"
+                    },
+                    "const": {
+                        "length": 100,
+                        "id": null,
+                        "digital_marker": null,
+                        "amplitude": 0.1,
+                        "axis_angle": null,
+                        "__class__": "quam.components.pulses.SquarePulse"
+                    }
+                },
+                "id": null,
+                "digital_outputs": {},
+                "sticky": null,
+                "intermediate_frequency": null,
+                "thread": null,
+                "core": null,
+                "opx_output": "#/wiring/qubits/Q6/z/opx_output",
+                "filter_fir_taps": null,
+                "filter_iir_taps": null,
+                "opx_output_offset": null,
+                "independent_offset": 0,
+                "joint_offset": 0.16492749114432398,
+                "min_offset": -0.5,
+                "arbitrary_offset": 0,
+                "flux_point": "joint",
+                "settle_time": 64,
+                "__class__": "quam_builder.architecture.superconducting.components.flux_line.FluxLine"
+            },
+            "freq_vs_flux_01_quad_term": -1704149913.1821096,
+            "phi0_current": 134.16525114948138,
+            "phi0_voltage": 2.683305022989628,
+            "__class__": "quam_builder.architecture.superconducting.qubit.flux_tunable_transmon.FluxTunableTransmon"
+        }
+    },
+    "qubit_pairs": {},
+    "active_qubit_names": [
+        "Q1",
+        "Q2",
+        "Q3",
+        "Q4",
+        "Q5",
+        "Q6"
+    ],
+    "active_qubit_pair_names": [],
+    "ports": {
+        "analog_outputs": {
+            "con1": {
+                "5": {
+                    "1": {
+                        "controller_id": "con1",
+                        "fem_id": 5,
+                        "port_id": 1,
+                        "offset": null,
+                        "delay": 0,
+                        "crosstalk": null,
+                        "feedforward_filter": null,
+                        "feedback_filter": null,
+                        "shareable": false,
+                        "sampling_rate": 1000000000,
+                        "upsampling_mode": "pulse",
+                        "exponential_filter": null,
+                        "exponential_dc_gain": null,
+                        "high_pass_filter": null,
+                        "output_mode": "amplified",
+                        "__class__": "quam.components.ports.analog_outputs.LFFEMAnalogOutputPort"
+                    },
+                    "2": {
+                        "controller_id": "con1",
+                        "fem_id": 5,
+                        "port_id": 2,
+                        "offset": null,
+                        "delay": 241,
+                        "crosstalk": null,
+                        "feedforward_filter": null,
+                        "feedback_filter": null,
+                        "shareable": false,
+                        "sampling_rate": 1000000000,
+                        "upsampling_mode": "pulse",
+                        "exponential_filter": null,
+                        "exponential_dc_gain": null,
+                        "high_pass_filter": null,
+                        "output_mode": "amplified",
+                        "__class__": "quam.components.ports.analog_outputs.LFFEMAnalogOutputPort"
+                    },
+                    "3": {
+                        "controller_id": "con1",
+                        "fem_id": 5,
+                        "port_id": 3,
+                        "offset": null,
+                        "delay": 240,
+                        "crosstalk": null,
+                        "feedforward_filter": null,
+                        "feedback_filter": null,
+                        "shareable": false,
+                        "sampling_rate": 1000000000,
+                        "upsampling_mode": "pulse",
+                        "exponential_filter": null,
+                        "exponential_dc_gain": null,
+                        "high_pass_filter": null,
+                        "output_mode": "amplified",
+                        "__class__": "quam.components.ports.analog_outputs.LFFEMAnalogOutputPort"
+                    },
+                    "4": {
+                        "controller_id": "con1",
+                        "fem_id": 5,
+                        "port_id": 4,
+                        "offset": null,
+                        "delay": 93,
+                        "crosstalk": null,
+                        "feedforward_filter": null,
+                        "feedback_filter": null,
+                        "shareable": false,
+                        "sampling_rate": 1000000000,
+                        "upsampling_mode": "pulse",
+                        "exponential_filter": null,
+                        "exponential_dc_gain": null,
+                        "high_pass_filter": null,
+                        "output_mode": "amplified",
+                        "__class__": "quam.components.ports.analog_outputs.LFFEMAnalogOutputPort"
+                    },
+                    "5": {
+                        "controller_id": "con1",
+                        "fem_id": 5,
+                        "port_id": 5,
+                        "offset": null,
+                        "delay": 240,
+                        "crosstalk": null,
+                        "feedforward_filter": null,
+                        "feedback_filter": null,
+                        "shareable": false,
+                        "sampling_rate": 1000000000,
+                        "upsampling_mode": "pulse",
+                        "exponential_filter": null,
+                        "exponential_dc_gain": null,
+                        "high_pass_filter": null,
+                        "output_mode": "amplified",
+                        "__class__": "quam.components.ports.analog_outputs.LFFEMAnalogOutputPort"
+                    },
+                    "6": {
+                        "controller_id": "con1",
+                        "fem_id": 5,
+                        "port_id": 6,
+                        "offset": null,
+                        "delay": 93,
+                        "crosstalk": null,
+                        "feedforward_filter": null,
+                        "feedback_filter": null,
+                        "shareable": false,
+                        "sampling_rate": 1000000000,
+                        "upsampling_mode": "pulse",
+                        "exponential_filter": null,
+                        "exponential_dc_gain": null,
+                        "high_pass_filter": null,
+                        "output_mode": "amplified",
+                        "__class__": "quam.components.ports.analog_outputs.LFFEMAnalogOutputPort"
+                    }
+                }
+            }
+        },
+        "analog_inputs": {},
+        "mw_outputs": {
+            "con1": {
+                "1": {
+                    "1": {
+                        "controller_id": "con1",
+                        "fem_id": 1,
+                        "port_id": 1,
+                        "band": 2,
+                        "upconverter_frequency": 6150000000,
+                        "upconverters": null,
+                        "delay": 0,
+                        "shareable": false,
+                        "sampling_rate": 1000000000,
+                        "full_scale_power_dbm": 4,
+                        "__class__": "quam.components.ports.analog_outputs.MWFEMAnalogOutputPort"
+                    },
+                    "2": {
+                        "controller_id": "con1",
+                        "fem_id": 1,
+                        "port_id": 2,
+                        "band": 2,
+                        "upconverter_frequency": 5200000000,
+                        "upconverters": null,
+                        "delay": 0,
+                        "shareable": false,
+                        "sampling_rate": 1000000000,
+                        "full_scale_power_dbm": 10,
+                        "__class__": "quam.components.ports.analog_outputs.MWFEMAnalogOutputPort"
+                    },
+                    "3": {
+                        "controller_id": "con1",
+                        "fem_id": 1,
+                        "port_id": 3,
+                        "band": 2,
+                        "upconverter_frequency": 5200000000,
+                        "upconverters": null,
+                        "delay": 0,
+                        "shareable": false,
+                        "sampling_rate": 1000000000,
+                        "full_scale_power_dbm": 10,
+                        "__class__": "quam.components.ports.analog_outputs.MWFEMAnalogOutputPort"
+                    },
+                    "4": {
+                        "controller_id": "con1",
+                        "fem_id": 1,
+                        "port_id": 4,
+                        "band": 2,
+                        "upconverter_frequency": 5200000000,
+                        "upconverters": null,
+                        "delay": 0,
+                        "shareable": false,
+                        "sampling_rate": 1000000000,
+                        "full_scale_power_dbm": 10,
+                        "__class__": "quam.components.ports.analog_outputs.MWFEMAnalogOutputPort"
+                    },
+                    "5": {
+                        "controller_id": "con1",
+                        "fem_id": 1,
+                        "port_id": 5,
+                        "band": 2,
+                        "upconverter_frequency": 5200000000,
+                        "upconverters": null,
+                        "delay": 0,
+                        "shareable": false,
+                        "sampling_rate": 1000000000,
+                        "full_scale_power_dbm": 10,
+                        "__class__": "quam.components.ports.analog_outputs.MWFEMAnalogOutputPort"
+                    },
+                    "6": {
+                        "controller_id": "con1",
+                        "fem_id": 1,
+                        "port_id": 6,
+                        "band": 2,
+                        "upconverter_frequency": 5200000000,
+                        "upconverters": null,
+                        "delay": 0,
+                        "shareable": false,
+                        "sampling_rate": 1000000000,
+                        "full_scale_power_dbm": 10,
+                        "__class__": "quam.components.ports.analog_outputs.MWFEMAnalogOutputPort"
+                    },
+                    "7": {
+                        "controller_id": "con1",
+                        "fem_id": 1,
+                        "port_id": 7,
+                        "band": 2,
+                        "upconverter_frequency": 5200000000,
+                        "upconverters": null,
+                        "delay": 0,
+                        "shareable": false,
+                        "sampling_rate": 1000000000,
+                        "full_scale_power_dbm": 10,
+                        "__class__": "quam.components.ports.analog_outputs.MWFEMAnalogOutputPort"
+                    }
+                }
+            }
+        },
+        "mw_inputs": {
+            "con1": {
+                "1": {
+                    "1": {
+                        "controller_id": "con1",
+                        "fem_id": 1,
+                        "port_id": 1,
+                        "band": 2,
+                        "downconverter_frequency": 6150000000,
+                        "gain_db": null,
+                        "sampling_rate": 1000000000,
+                        "shareable": false,
+                        "lo_mode": null,
+                        "__class__": "quam.components.ports.analog_inputs.MWFEMAnalogInputPort"
+                    }
+                }
+            }
+        },
+        "digital_outputs": {},
+        "__class__": "quam.components.ports.ports_containers.FEMPortsContainer"
+    },
+    "extras": {},
+    "__class__": "quam_builder.architecture.superconducting.qpu.flux_tunable_quam.FluxTunableQuam",
+    "__package_versions__": {
+        "quam": "0.6.0",
+        "quam_builder": "0.5.0"
+    }
+}

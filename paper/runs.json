@@ -1,0 +1,8 @@
+{
+ "calib": "trace1_calib/run_20261202_145004",
+ "stark": "trace1b_stark/run_20261202_151726",
+ "thresholds": "trace2_thresholds/run_20261202_145520",
+ "residual": "trace3_residual/run_20261202_150205",
+ "rivals": "trace4_rivals/run_20261202_150754",
+ "fdecay": "trace5_fdecay/run_20261202_161420"
+}

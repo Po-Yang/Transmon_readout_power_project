@@ -1,0 +1,20 @@
+{
+ "reference": {
+  "T1_us": 105.80856109912335,
+  "T1_err_us": 27.68432076082659,
+  "amplitude": 0.9166647755233547,
+  "floor": 3.0586896861300326e-14
+ },
+ "alpha": 0.08333522447661473,
+ "beta": 3.0586896861300326e-14,
+ "median_rt_us": 79.44519608180761,
+ "median_exact_us": 102.2603574567573,
+ "rt_exact_correlation": 0.9939011508786243,
+ "ms_per_estimate": 2.9831183080276453,
+ "fluctuation": {
+  "ratio": 5.224789313412221,
+  "p": 0.0004997501249375312
+ },
+ "code": "FLUCTUATION_SEEN",
+ "message": "T1 moves on a timescale this method resolves"
+}
