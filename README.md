@@ -10,8 +10,8 @@ pulse leaves behind.
 
 ## Results
 
-- The threshold follows a Lorentzian of the resonator linewidth; its onset (n̄ ≈ 650, 2.2 n_crit) lies 2.5–3.6 dB above
-  the calibrated readout.
+- The threshold follows a Lorentzian of the resonator linewidth; its onset (n̄ ≈ 650 in linear-response units, 2.2 n_crit)
+  lies 2.5 dB above the calibrated readout.
 - After a pulse at the power limit, the excitation returns to |g⟩ in about 1.85 T1, largely without passing through |e⟩.
 - 100 µs after the pulse, a second resonator dip appears; it more likely comes from highly excited states than from
   levels 2 and 3.

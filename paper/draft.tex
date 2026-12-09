@@ -40,7 +40,7 @@ Po-Yang Chen
 excite the transmon must be measured on each device. In this paper, custom QUA pulse sequences on the Qolab platform map
 the high-power limits of one transmon. Across seven drive frequencies, the threshold at which the ground state starts to
 read as excited follows a Lorentzian of the resonator linewidth, so it is set by the photon number rather than the drive
-power; its onset, at about 2.2\,$n_\mathrm{crit}$, lies only 2.5--3.6\,dB above the calibrated readout. After a pulse at
+power; its onset, at about 2.2\,$n_\mathrm{crit}$ in linear-response units, lies only 2.5\,dB above the calibrated readout. After a pulse at
 the power limit, the excitation does not decay as a cascade: $|e\rangle$ collects 0.20 of the population instead of
 0.36, although a prepared $|f\rangle$ follows the cascade, so the population in higher levels returns to $|g\rangle$
 largely without passing through $|e\rangle$. Resonator spectroscopy after the pulse is consistent with a population rather than
@@ -61,7 +61,7 @@ and the margin between the calibrated readout and the threshold.
 In the dispersive regime each qubit state shifts the resonator frequency by $\pm\chi$, and a drive at $\omega_d$ with
 rate $\varepsilon\propto a$ builds a coherent state $\alpha_s$ for each qubit state $s$,
 \begin{equation}
-\frac{H}{\hbar}=\omega_r a^\dagger a+\frac{\omega_q}{2}\sigma_z+\chi\,a^\dagger a\,\sigma_z,
+\frac{H}{\hbar}=\omega_r \hat a^\dagger \hat a+\frac{\omega_q}{2}\sigma_z+\chi\,\hat a^\dagger \hat a\,\sigma_z,
 \qquad
 \alpha_s=\frac{-i\varepsilon}{i(\omega_s-\omega_d)+\kappa/2},\quad \omega_{e,g}=\omega_r\pm\chi ,
 \label{eq:disp}
@@ -74,7 +74,7 @@ frequency, so a drive of amplitude $a$ at offset $\Delta$ fills the resonator as
 \end{equation}
 where $\Delta_0$ is the resonance of the prepared state. Since $\mathrm{SNR}^2\propto\eta\kappa\tau|\alpha_e-\alpha_g|^2$
 for efficiency $\eta$ and integration time $\tau$~\cite{Walter2017}, and both fields scale with $\varepsilon$,
-$\mathrm{SNR}^2\propto\bar n$: more power looks better, as long as the resonator stays linear and the qubit stays in
+$\mathrm{SNR}^2\propto\bar n$: more power looks better while the resonator stays linear and the qubit in
 $|g\rangle$ or $|e\rangle$.
 
 \subsection{Where the dispersive picture fails}\label{sec:fail}
@@ -106,7 +106,7 @@ $|g\rangle$ starts to read as excited,
 with $\kappa$ measured independently. $\Delta_0$ is left free because the nonlinearity the resonator inherits from the
 transmon pulls the resonance, to lowest order by $K\bar n$ with $K\approx(2\chi)^2/4\alpha_q$~\cite{Nigg2012}. The model predicts a
 10\,dB rise at $|\Delta-\Delta_0|=1.5\kappa$; a process set by the drive power alone, such as heating of the line, would
-give the same threshold at every offset. A photon-number calibration turns $y_0$ into $n_\mathrm{th}$.
+give one threshold at every offset.
 
 \textit{H2: what remains decays as a cascade.} Population left in level $j$ relaxes level by level; the matrix element
 between neighbouring levels grows as $\sqrt{k}$, so level $k$ decays at about $k/T_1$~\cite{Peterer2015}:
@@ -185,7 +185,8 @@ which loads far fewer photons.
 \textit{Calibration:} resonator spectroscopy of $|g\rangle$ and $|e\rangle$, the ac-Stark Ramsey, and the strong pulse itself
 used as the readout at nine amplitudes $a=0.3$--3. \textit{Thresholds:} prepared $|g\rangle$, seven offsets
 $\Delta=\Delta_g+k\kappa$ ($k=-1.5,\dots,1.5$, $\Delta_g$ the measured $|g\rangle$ resonance), ten amplitudes from 1 to 6.8; $a_\mathrm{th}$ is where the excited-like fraction rises 0.25 above the no-pulse baseline (also 0.1,
-the smallest rise these shots resolve, and 0.5). \textit{Residual:} prepared $|g\rangle$, $a=1.5$, 2.2, 3.3, 6.8, $t=3$--700\,$\mu$s, with and without $\pi$. If every level above $|g\rangle$ reads as excited with the probability $h$ of prepared $|e\rangle$, the
+the smallest rise these shots resolve, and 0.5). \textit{Residual:} prepared $|g\rangle$, $a=1.5$, 2.2, 3.3, 6.8, $t=3$--700\,$\mu$s. The $\pi$ pulse swaps $|g\rangle$ and $|e\rangle$ and leaves the higher levels, detuned by $\alpha_q$,
+unchanged. If every level above $|g\rangle$ reads as excited with the probability $h$ of prepared $|e\rangle$, the
 excited-like fractions without ($S_0$) and with ($S_1$) the $\pi$ pulse give
 \begin{equation}
 p_g=\frac{h-S_0}{h-b},\qquad p_e=\frac{h-S_1}{h-b},\qquad p_{>e}=1-p_g-p_e,
@@ -211,8 +212,7 @@ prerequisite calibrations (Appendix~\ref{app:device}).
 With the strong pulse itself used as the readout [Fig.~\ref{fig:power}(a, b)], the SNR grows in
 proportion to $a$ up to $a=0.7$, as Eq.~(\ref{eq:photons}) predicts, then more slowly, peaks at $6.2\pm0.3$ at $a=1.3$,
 and falls. The assignment fidelity stays near 0.95 between $a=0.7$ and 1.6 and drops to
-0.85 at $a=3$, mainly because prepared $|g\rangle$ reads as excited: the
-readout itself starts to excite the qubit (Sec.~\ref{sec:thr}).
+0.85 at $a=3$ because prepared $|g\rangle$ reads as excited (Sec.~\ref{sec:thr}).
 
 The ac-Stark Ramsey [Fig.~\ref{fig:power}(c)] gives $\bar n_g(a=1)=375\pm14\%$ and $346\pm11\%$ for the 2\,$\mu$s and
 200\,ns drives, so two very different drives agree. With the
@@ -222,8 +222,7 @@ calibrated readout thus holds about $1.2\,n_\mathrm{crit}$ photons for $|g\rangl
 \centering
 \includegraphics[width=\linewidth]{figs/fig1_power.pdf}
 \caption{Readout with the strong pulse itself, and the photon-number calibration. (a) SNR and (b) assignment fidelity
-versus amplitude $a$ in units of the calibrated readout (dotted line at $a=1$); the dotted slope in (a) is proportional to
-$a$. (c) Visibility of the ac-Stark Ramsey ratio $r(a)$ for 2\,$\mu$s and 200\,ns drives, with fits of
+versus amplitude $a$ in units of the calibrated readout (dotted line at $a=1$); dotted slope in (a): $\propto a$. (c) Visibility of the ac-Stark Ramsey ratio $r(a)$ for 2\,$\mu$s and 200\,ns drives, with fits of
 Eq.~(\ref{eq:stark}). Error bars: bootstrap (a, b) and binomial (c).}
 \label{fig:power}
 \end{figure}
@@ -239,7 +238,8 @@ and $\bar n$ is extrapolated, so this tests the size of the pull, not its form. 
 offsets reach the threshold within 10\% of one photon number [Fig.~\ref{fig:thresholds}(a)]; with the low-power
 resonance they would spread from 420 to 1780. Thus $n_\mathrm{th}=870\pm12\%$ (2.9\,$n_\mathrm{crit}$) for the criterion
 0.25 and 650 (2.2\,$n_\mathrm{crit}$) for the onset criterion 0.1. At the readout frequency the onset lies 2.5\,dB above
-the calibrated amplitude by Eq.~(\ref{eq:thr}), or 3.6\,dB by interpolating the neighbouring offsets.
+the calibrated amplitude by Eq.~(\ref{eq:thr}), the margin to set readout by; a straight line between the neighbouring
+offsets gives 3.6\,dB, too high because they straddle the fitted minimum.
 \begin{figure}[t]
 \centering
 \includegraphics[width=\linewidth]{figs/fig2_thresholds.pdf}
@@ -259,7 +259,7 @@ P1, the mean return time is $1.85\pm0.25\,T_1$ at $a=6.8$ and $1.73\pm0.32\,T_1$
 and 4 (1.83 and 2.08). For P2, the initial excited fraction grows with amplitude (from 0.18 to 0.93), but the return time does
 not. For P3, the best cascade at $a=6.8$ ($j=4$) needs $p_e$ to peak at 0.36; the measured $p_e$ reaches 0.20, and from 100
 to 250\,$\mu$s $p_e$ falls (0.20 to 0.07) while $p_{>e}$ empties (0.47 to 0.09), bypassing $|e\rangle$. The
-cascade beats the $\pi$-immune level at $a\leq3.3$, the two tie at $a=6.8$, and neither is adequate.
+cascade beats the $\pi$-immune level at $a\leq3.3$ and ties it at $a=6.8$; neither fits well.
 
 A prepared $|f\rangle$ behaves differently [Fig.~\ref{fig:residual}, right]: it decays at $\Gamma_fT_1=2.06\pm0.25$, with
 $\beta=0.92\pm0.06$ through $|e\rangle$, where $p_e$ peaks at 0.47, as the cascade predicts. $|f\rangle$ reads as excited
@@ -324,8 +324,8 @@ read like $|e\rangle$, tested only for $|f\rangle$. Photon numbers are calibrate
 30--35\,dB, assuming a linear drive chain and resonator; above $n_\mathrm{crit}$ they are units of drive strength, and
 $n_\mathrm{crit}$ depends on its definition. Only $|g\rangle$ was prepared, on one qubit
 at one flux bias. The offset charge~\cite{Khezri2023,Wang2026} is sampled once, although the
-levels $k\geq4$ depend on it strongly; a $\pi$-immune residual seen in the pre-tests at an earlier operating point is absent now
-(Appendix~\ref{app:pretests}). Next: thresholds of $|e\rangle$, at other flux biases, and over time; multitone
+levels $k\geq4$ depend on it strongly. The pre-test residual, at an earlier operating point, did not respond to $\pi$;
+now part of it moves to $|e\rangle$ (Appendix~\ref{app:pretests}). Next: thresholds of $|e\rangle$, at other flux biases, and over time; multitone
 readout.
 
 \section{Reproducibility}\label{sec:repro}
