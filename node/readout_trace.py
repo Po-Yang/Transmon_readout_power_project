@@ -30,8 +30,9 @@ One node for the seven experiments of the PHYS 763 final project, chosen with th
     residual    prepared g, pulse at 4 amplitudes, wait 3-700 us, read with and without pi; populations and their decay
     rivals      low-power resonator spectroscopy 10, 100, 300 us after a pulse at the power limit
     fdecay      e-f spectroscopy and Rabi, then a prepared |f> read three ways (none, pi_ge, pi_ef + pi_ge)
-    review      for the peer review: |e> lifetime after the pulse (swap difference), residual at the power limit,
-                and a 0.5 dB amplitude sweep at the readout frequency; needs no other run
+    review      for the peer reviews: |e> lifetime after the pulse (swap difference), residual at the power limit
+                fitted with changed |e> and higher-level rates, and a 0.5 dB amplitude sweep at the readout
+                frequency; needs no other run
 Every resonator pulse stays at or below -20 dBm. The calibration state is only read: all changes (a strong readout pulse,
 a 200 ns drive, an e-f pulse, the XY LO at 5.0 GHz for fdecay) exist in memory for this run.
 

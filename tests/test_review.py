@@ -1,8 +1,11 @@
 """Offline checks of job 6 (trace6_review): the real QUA program and analysis, synthetic data with a known truth, sockets
-disabled. The truths are the two models that fit the 2026-12-02 residual equally well, plus the plain ladder:
-    fast    |e> decays at r / T1 after the pulse, r = 2.1
-    bypass  each level >= 2 goes straight to |g> 15% of the time, |e> decays at 1 / T1
-    ladder  neither (no |e> deficit)
+disabled. The truths are the best fits of each model to the 2026-12-02 residual at a = 6.8 with T1 = 91 us held fixed
+(the read-level fit of trace6), plus the plain ladder:
+    fast    |e> decays at r / T1 after the pulse, r = 2.10, from level 4          chi2 53 / 16 on 12-02
+    bypass  each level >= 2 goes straight to |g> 15% of the time, from level 4    chi2 53
+    upper   levels >= 2 decay at 0.42 k / T1, |e> at 1 / T1, from level 2        chi2 78
+    upper3  levels >= 3 decay at 0.57 k / T1, |e> and |f> unchanged, from level 3 chi2 97 (barely a deficit)
+    ladder  none of these, from level 4                                         chi2 108
 """
 import pathlib, socket, sys, tempfile
 import numpy as np
@@ -22,8 +25,10 @@ import trace_common as tc
 import trace6_review as j6
 
 B, H = 0.04, 0.95                       # e-like fraction of prepared g and of anything above g (12-02: 0.043, 0.953)
-T1, J, R0 = 91.0, 4, 0.86               # 12-02 residual job
-X = {"fast": 2.1, "bypass": 0.85, "ladder": 1.0}
+T1 = 91.0                               # 12-02 residual job
+TRUTH = {"fast": (4, 2.10, 0.90), "bypass": (4, 0.85, 0.97), "upper": (2, 0.42, 0.84), "upper3": (3, 0.57, 0.83),
+         "ladder": (4, 1.0, 0.86)}          # starting level, x, excited fraction
+EXPECT = {"fast": "FAST_E", "bypass": "BYPASS", "upper": "SLOW_UPPER", "upper3": "SLOW_UPPER3"}
 ONSET_DB = 2.5                          # truth for the sweep: rise 0.1 at 2.5 dB
 
 
@@ -33,7 +38,8 @@ def shots(rng, p, n):
 
 
 def after_pulse(kind):
-    G = j6.generator(J, T1, X[kind], kind)
+    J, x, R0 = TRUTH[kind]
+    G = j6.generator(J, T1, x, kind)
     p0 = np.zeros(J + 1); p0[0], p0[J] = 1 - R0, R0
     return G, p0
 
@@ -100,21 +106,33 @@ def main():
     print(f"  sweep: onset {m['value']:.2f} +- {m['err']:.2f} dB (truth {ONSET_DB})")
     assert abs(m["value"] - ONSET_DB) < 3 * m["err"] + 0.25
 
-    N = 20
+    N = int(sys.argv[1]) if len(sys.argv) > 1 else 20
     tally = {}
-    for kind in ("fast", "bypass", "ladder"):
-        verdicts, deficits, rs = [], [], []
+    for kind in TRUTH:
+        verdicts, deficits, paths, rs = [], [], [], []
         for s in range(1, N + 1):
             rep = j6.analyse(fake(qubit, kind, seed=s), qubit, tmp(), n_boot=30)
             verdicts.append(rep["swap"]["verdict"]); deficits.append(rep["residual"]["verdict"]); rs.append(rep["swap"]["r"])
-        tally[kind] = (verdicts, deficits)
+            paths.append(rep["pathway"]["verdict"])
+        tally[kind] = (verdicts, deficits, paths)
+        named = sum(kind in EXPECT and EXPECT[kind] in p.split("+") for p in paths)
+        alone = sum(kind in EXPECT and p == EXPECT[kind] for p in paths)
+        common_paths = sorted(set(paths), key=paths.count, reverse=True)[:3]
         print(f"  {kind:6s} truth over {N} seeds: r median {np.median(rs):.2f} (spread {np.std(rs):.2f}); "
               f"E_FAST {verdicts.count('E_FAST')}, E_NORMAL {verdicts.count('E_NORMAL')}, UNCLEAR {verdicts.count('UNCLEAR')}; "
-              f"DEFICIT {deficits.count('DEFICIT')}")
-    assert tally["fast"][0].count("E_FAST") >= 0.9 * N
-    assert tally["bypass"][0].count("E_NORMAL") >= 0.9 * N
-    assert tally["ladder"][0].count("E_FAST") == 0
-    assert tally["fast"][1].count("DEFICIT") >= 0.9 * N and tally["bypass"][1].count("DEFICIT") >= 0.9 * N
+              f"DEFICIT {deficits.count('DEFICIT')}; pathway named {named}, alone {alone}; "
+              f"most common {[(p, paths.count(p)) for p in common_paths]}")
+    names = lambda p: set(p.split("+")) & set(EXPECT.values())
+    wrong = lambda kind: sum(bool(names(p)) and EXPECT.get(kind) not in names(p) for p in tally[kind][2])
+    assert tally["fast"][0].count("E_FAST") >= 0.9 * N and tally["fast"][2].count("FAST_E") >= 0.9 * N
+    for kind in ("bypass", "upper", "upper3", "ladder"):
+        assert tally[kind][0].count("E_FAST") == 0, kind
+    for kind in ("bypass", "upper"):
+        assert tally[kind][0].count("E_NORMAL") >= 0.9 * N, kind
+    assert sum("BYPASS" in names(p) for p in tally["bypass"][2]) >= 0.9 * N
+    assert sum("SLOW_UPPER" in names(p) for p in tally["upper"][2]) >= 0.6 * N     # otherwise no deficit is seen
+    for kind in TRUTH:                                                             # never the wrong mechanism
+        assert wrong(kind) <= 0.1 * N, (kind, wrong(kind))
     assert tally["ladder"][1].count("DEFICIT") <= 0.1 * N
     assert common.fingerprint() == before, "state or wiring changed"
     print("\nall checks passed; state.json and wiring.json unchanged")
