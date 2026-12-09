@@ -1,4 +1,4 @@
-"""Job 6: the three checks the peer review asked for, in one job on the current cooldown.
+"""Job 6: the checks the two peer reviews asked for, in one job on the current cooldown.
 
 (2) Does |e> decay faster after a strong pulse?
     After the pulse at the power limit and a wait tau, a pi pulse swaps p_g and p_e and leaves the higher levels alone.
@@ -11,18 +11,33 @@
     It is compared with T1 of the same job (no pulse):
       - T1e ~ T1 / 2 if |e> decays faster after the pulse (this fits the 2026-12-02 residual with r = T1 / T1e = 2.1);
       - T1e ~ T1 if, instead, part of the population bypasses |e> (beta = 0.85 per level).
-(3) The residual at the power limit, as in trace3 (delays 3-700 us, read with and without pi).
-    Is the |e> deficit against the ladder cascade still there?
+(3) The residual at the power limit, as in trace3 (delays 3-700 us, read with and without pi; 300 us added so that the
+    spectroscopy delays 10, 100, 300 us all have a residual point). Is the |e> deficit against the ladder cascade still there?
+    Second review: the rates of the levels above |e> are not measured, so the residual is also fitted with them changed.
+    Each model below changes the ladder k / T1 by one parameter x:
+      fast      |e> decays at x / T1
+      bypass    each level k >= 2 goes to k-1 with probability x and straight to |g> otherwise
+      upper     every level k >= 2 decays at x k / T1 (|e> unchanged)
+      upper3    every level k >= 3 decays at x k / T1 (|e>, |f> unchanged; |f> decayed at 2.06 +- 0.25 / T1 on 12-02)
 (4) Prepared g and a 2 us pulse at the readout frequency, in 0.5 dB amplitude steps.
     Where does g start to read as excited (rise 0.1 and 0.25 above prepared g)? This measures the margin above the
     calibrated readout directly, with no fit across offsets.
+
+    Residual fits follow the paper (reanalysis.py): the reads S0, S1 with binomial errors, with b, h, and the T1 of this
+    job (no pulse) fitted within their own errors; the |e> rate is therefore tied to T1 unless the model changes it.
 
 Decision rules, fixed before the run (r = T1 / T1e from one fit over both waits tau, sigma its error):
     E_FAST      (r - 1) / sigma > 3
     E_NORMAL    |r - 1| / sigma < 2 and (2 - r) / sigma > 3        (excludes the 12-02 value r ~ 2)
     UNCLEAR     otherwise
-    DEFICIT     one extra parameter that lowers p_e (|e> faster, r > 1, or bypass, beta < 1) improves chi2 of the
+    DEFICIT     one extra parameter that lowers p_e (fast x > 1; bypass, upper, upper3 x < 1) improves chi2 of the
                 ladder cascade (T1 of this job) by more than 9; NO_DEFICIT otherwise
+    PATHWAY     which change explains the deficit (only with DEFICIT; NONE_NEEDED otherwise):
+                  E_FAST    FAST_E if the residual fitted with |e> fixed at the swap value (x = r) lies within 9 in chi2
+                            of the best of the four models; FAST_E_PLUS (faster |e> and something else) otherwise
+                  E_NORMAL  fast is excluded; of bypass, upper, upper3, every model within 9 in chi2 of the best is named
+                            (BYPASS, SLOW_UPPER, SLOW_UPPER3, joined by + when more than one survives)
+                  UNCLEAR   UNRESOLVED, with the models within 9 of the best
 """
 import numpy as np
 import common
@@ -31,7 +46,7 @@ import trace_common as tc
 SWEEP_DB = tuple(np.round(np.arange(0.0, 7.01, 0.5), 2))   # pulse amplitude above the calibrated readout
 SWEEP_SHOTS = 200
 SWEEP_RESET_NS = 1_000_000
-RES_DELAYS_US = (3, 10, 30, 60, 100, 160, 250, 400, 700)
+RES_DELAYS_US = (3, 10, 30, 60, 100, 160, 250, 300, 400, 700)
 RES_SHOTS = 150
 TAUS_US = (160, 250)                                        # wait after the pulse before the swapping pi
 DELTAS_US = (0, 60, 120)                                    # further wait before the readout
@@ -44,6 +59,10 @@ REF_SHOTS = 300
 MIN_WAIT_US = 0.016
 LEVELS = (0.1, 0.25)
 R_FAST = 2.0                                                # the 12-02 residual fits r = 2.10 +- 0.21
+KINDS = ("fast", "bypass", "upper", "upper3")
+NAMES = {"fast": "FAST_E", "bypass": "BYPASS", "upper": "SLOW_UPPER", "upper3": "SLOW_UPPER3"}
+LOWERS = {"fast": lambda x: x > 1, "bypass": lambda x: x < 1, "upper": lambda x: x < 1, "upper3": lambda x: x < 1}
+CHI2_STEP = 9.0
 
 
 def sweep_amps():
@@ -134,12 +153,15 @@ def estimate(qubit):
 
 # ---------------- models -----------------------------------------------------------------------------------------
 def generator(j, T1_us, x=1.0, kind="ladder"):
-    """Rates k / T1 for k -> k-1. kind 'fast': |e> decays at x / T1. kind 'bypass': each level k >= 2 goes to k-1 with
-    probability x and straight to |g> otherwise."""
+    """Rates k / T1 for k -> k-1, changed by x as in the docstring ('ladder': unchanged)."""
     n = j + 1
     G = np.zeros((n, n))
     for k in range(1, n):
-        g = (x if kind == "fast" and k == 1 else k) / T1_us
+        g = k / T1_us
+        if kind == "fast" and k == 1:
+            g = x / T1_us
+        elif (kind == "upper" and k >= 2) or (kind == "upper3" and k >= 3):
+            g = x * k / T1_us
         G[k, k] -= g
         if kind == "bypass" and k >= 2:
             G[k - 1, k] += x * g; G[0, k] += (1 - x) * g
@@ -152,28 +174,40 @@ def populations(t_us, j, T1_us, x=1.0, kind="ladder"):
     """p[level, t] from level j at t = 0."""
     from scipy.linalg import expm
     G = generator(j, T1_us, x, kind)
-    p0 = np.zeros(j + 1); p0[j] = 1.0
-    return np.array([expm(G * t) @ p0 for t in np.asarray(t_us, float)]).T
+    return expm(G[None] * np.asarray(t_us, float)[:, None, None])[:, :, j].T
 
 
-def fit_extended(t_us, p_e, p_h, err_e, err_h, T1_us, kind, j_max=8):
-    """R0 and x (r for 'fast', beta for 'bypass') for each starting level j, T1 fixed; returns the best j."""
+def fit_extended(t_us, S0, S1, b, h, T1_us, T1_err, kind, j_max=8, x_fixed=None):
+    """The method of the paper (and of reanalysis.py): the reads themselves, binomial errors of RES_SHOTS,
+        S0 = b p_g + h (1 - p_g),   S1 = h (1 - p_e) + b p_e        (levels above |e> read like |e>),
+    with b, h, and T1 fitted within their own errors. Free: the excited fraction R0, the starting level j, and x
+    (unless x_fixed; kind 'ladder' has no x). Returns the best j."""
     from scipy.optimize import least_squares
-    y = np.concatenate((p_e, p_h)); s = np.maximum(np.concatenate((err_e, err_h)), 1e-3)
-    lo, hi, starts = ((0.2, 20.0, (0.7, 1.5, 3.0)) if kind == "fast" else (0.0, 1.0, (0.5, 0.8, 0.95)))
+    t_us = np.asarray(t_us, float)
+    y = np.concatenate((S0, S1)); s = np.maximum(tc.binom_err(y, RES_SHOTS), 1e-3)
+    sb, sh = float(tc.binom_err(b, 1.5 * REF_SHOTS)), float(tc.binom_err(h, 1.5 * REF_SHOTS))
+    fixed = kind == "ladder" or x_fixed is not None
+    x_fix = 1.0 if kind == "ladder" else x_fixed
+    lo, hi, starts = {"fast": (0.2, 20.0, (1.0, 2.5)), "bypass": (0.0, 1.0, (0.6, 0.9)), "upper": (0.05, 20.0, (0.3, 1.0)),
+                      "upper3": (0.05, 20.0, (0.3, 1.0)), "ladder": (0, 0, (1.0,))}[kind]
     best = None
-    for j in range(2, j_max + 1):
+    for j in range(3 if kind == "upper3" else 2, j_max + 1):
         def res(p):
-            P = populations(t_us, j, T1_us, p[1], kind)
-            return (p[0] * np.concatenate((P[1], P[2:].sum(axis=0))) - y) / s
-        for x0 in starts:
-            z = least_squares(res, [0.8, x0], bounds=([0, lo], [1.2, hi]))
-            if best is None or z.cost < best[1].cost:
-                best = (j, z)
-    j, z = best
-    cov = np.linalg.pinv(z.jac.T @ z.jac)
-    return dict(j=j, R0=float(z.x[0]), x=float(z.x[1]), x_err=float(np.sqrt(cov[1, 1])), chi2=float(2 * z.cost),
-                dof=len(y) - 2)
+            R0, bb, hh, T = p[:4]
+            P = populations(t_us, j, T, x_fix if fixed else p[4], kind)
+            pg, pe = 1 - R0 * (1 - P[0]), R0 * P[1]
+            m = np.concatenate((bb * pg + hh * (1 - pg), hh * (1 - pe) + bb * pe))
+            return np.concatenate(((m - y) / s, [(bb - b) / sb, (hh - h) / sh, (T - T1_us) / T1_err]))
+        p_lo, p_hi = [0, 0, 0.3, 0.3 * T1_us], [1.2, 0.5, 1.0, 3 * T1_us]
+        for x0 in ((None,) if fixed else starts):
+            p0 = [0.8, b, h, T1_us] + ([] if fixed else [x0])
+            z = least_squares(res, p0, bounds=(p_lo + ([] if fixed else [lo]), p_hi + ([] if fixed else [hi])))
+            if best is None or 2 * z.cost < best["chi2"]:
+                x_err = 0.0 if fixed else float(np.sqrt(np.linalg.pinv(z.jac.T @ z.jac)[4, 4]))
+                best = dict(j=j, R0=float(z.x[0]), b=float(z.x[1]), h=float(z.x[2]), T1=float(z.x[3]),
+                            x=float(x_fix if fixed else z.x[4]), x_err=x_err, chi2=float(2 * z.cost),
+                            dof=len(y) - (1 if fixed else 2))
+    return best
 
 
 def fit_swap_decay(deltas, D, err, taus):
@@ -189,6 +223,21 @@ def fit_swap_decay(deltas, D, err, taus):
     cov = np.linalg.pinv(z.jac.T @ z.jac)
     return dict(T1e=float(z.x[0]), T1e_err=float(np.sqrt(cov[0, 0])), A={str(t): float(z.x[1 + k]) for k, t in enumerate(taus)},
                 chi2=float(2 * z.cost), dof=len(y) - len(z.x))
+
+
+def pathway(deficit, e_verdict_, fits, fast_at_swap):
+    """The PATHWAY rule of the docstring. fits: kind -> fit dict of the four models."""
+    if deficit != "DEFICIT":
+        return "NONE_NEEDED", []
+    best_all = min(f["chi2"] for f in fits.values())
+    if e_verdict_ == "E_FAST":
+        return ("FAST_E" if fast_at_swap["chi2"] - best_all < CHI2_STEP else "FAST_E_PLUS"), ["fast"]
+    pool = {k: f for k, f in fits.items() if k != "fast" or e_verdict_ == "UNCLEAR"}
+    best = min(f["chi2"] for f in pool.values())
+    close = [k for k in KINDS if k in pool and pool[k]["chi2"] - best < CHI2_STEP]
+    if e_verdict_ == "UNCLEAR":
+        return "UNRESOLVED", close
+    return "+".join(NAMES[k] for k in close), close
 
 
 def e_verdict(r, sr):
@@ -213,7 +262,11 @@ def analyse(data, qubit, out_dir, n_boot=300, seed=763):
     h = 0.5 * (P["ref_e"] + P["ref_e_end"])
     span = h - b
     report = dict(qubit=qubit.name, amp_top=top, peak_dbm=float(tc.peak_dbm(qubit, top)), b=b, h=h,
-                  refs={k: P[k] for k in ("ref_g", "ref_e", "ref_g_end", "ref_e_end")})
+                  refs={k: P[k] for k in ("ref_g", "ref_e", "ref_g_end", "ref_e_end")},
+                  # the state after the thermal cycle, to compare with 12-02 (readout -36.7 dBm, 2 us; f_r 6403.1, f_q 5095.8 MHz)
+                  state=dict(readout_dbm=float(tc.peak_dbm(qubit, 1.0)),
+                             readout_ns=int(qubit.resonator.operations["readout"].length),
+                             f_r_mhz=float(qubit.resonator.RF_frequency * 1e-6), f_q_mhz=float(qubit.f_01 * 1e-6)))
     if span < 0.5:
         report.update(code="STOP_CONTROL", message="prepared g and e are not separated: check the qubit")
         return report
@@ -253,21 +306,19 @@ def analyse(data, qubit, out_dir, n_boot=300, seed=763):
     p_h = 1 - p_g - p_e
     ref_err = np.hypot(tc.binom_err(h, 1.5 * REF_SHOTS), tc.binom_err(b, 1.5 * REF_SHOTS))
     err_e, err_h = np.hypot(e1, ref_err) / span, np.sqrt(e0 ** 2 + e1 ** 2 + ref_err ** 2) / span
-    casc = tc.fit_cascade(RES_DELAYS_US, p_e, p_h, err_e, err_h, T1)
     dark = tc.fit_dark_level(RES_DELAYS_US, p_e, p_h, err_e, err_h)
-    fast = fit_extended(RES_DELAYS_US, p_e, p_h, err_e, err_h, T1, "fast")
-    byp = fit_extended(RES_DELAYS_US, p_e, p_h, err_e, err_h, T1, "bypass")
-    c = casc["best"]
+    c = fit_extended(RES_DELAYS_US, S0, S1, b, h, T1, T1e_ref, "ladder")
+    fits = {kind: fit_extended(RES_DELAYS_US, S0, S1, b, h, T1, T1e_ref, kind) for kind in KINDS}
     tf = np.linspace(0, RES_DELAYS_US[-1], 1401)
-    peak_model = float(c["R0"] * tc.cascade_populations(tf, c["j"], T1)[1].max())
+    peak_model = float(c["R0"] * populations(tf, c["j"], c["T1"])[1].max())
     k = int(np.argmax(p_e))
-    better = [f["chi2"] for f in (fast,) if f["x"] > 1] + [f["chi2"] for f in (byp,) if f["x"] < 1]
+    better = [f["chi2"] for kind, f in fits.items() if LOWERS[kind](f["x"])]
     gain = float(c["chi2"] - min(better)) if better else 0.0
     report["residual"] = dict(delays_us=list(RES_DELAYS_US), S0=S0.tolist(), S1=S1.tolist(), p_g=p_g.tolist(), p_e=p_e.tolist(),
-                              p_h=p_h.tolist(), err_e=err_e.tolist(), err_h=err_h.tolist(), cascade=c, cascade_dof=casc["dof"],
-                              dark=dark, fast=fast, bypass=byp, cascade_peak=peak_model, p_e_max=float(p_e[k]),
+                              p_h=p_h.tolist(), err_e=err_e.tolist(), err_h=err_h.tolist(), cascade=c,
+                              dark=dark, **fits, cascade_peak=peak_model, p_e_max=float(p_e[k]),
                               p_e_max_err=float(err_e[k]), p_e_max_at=float(RES_DELAYS_US[k]), chi2_gain=gain,
-                              verdict="DEFICIT" if gain > 9 else "NO_DEFICIT")
+                              verdict="DEFICIT" if gain > CHI2_STEP else "NO_DEFICIT")
 
     # (2) |e> lifetime after the pulse, from the swap difference
     D, Derr = {}, {}
@@ -284,6 +335,12 @@ def analyse(data, qubit, out_dir, n_boot=300, seed=763):
                           D_err={str(t): Derr[t].tolist() for t in TAUS_US}, joint=joint, per_tau=per_tau,
                           r=float(r), r_err=float(sr), verdict=e_verdict(r, sr))
 
+    # which change of the ladder explains the deficit (PATHWAY rule)
+    fast_at_swap = fit_extended(RES_DELAYS_US, S0, S1, b, h, T1, T1e_ref, "fast", x_fixed=float(np.clip(r, 0.2, 20)))
+    path, survivors = pathway(report["residual"]["verdict"], report["swap"]["verdict"], fits, fast_at_swap)
+    report["pathway"] = dict(verdict=path, survivors=survivors, fast_at_swap=fast_at_swap,
+                             chi2={"ladder": c["chi2"], **{kind: f["chi2"] for kind, f in fits.items()}})
+
     # figure
     plt = common.figure()
     fig, ax = plt.subplots(1, 3, figsize=(13, 3.8))
@@ -295,12 +352,12 @@ def analyse(data, qubit, out_dir, n_boot=300, seed=763):
     tt = np.geomspace(RES_DELAYS_US[0], RES_DELAYS_US[-1], 200)
     ax[1].errorbar(RES_DELAYS_US, p_h, yerr=err_h, fmt="o", label="above e")
     ax[1].errorbar(RES_DELAYS_US, p_e, yerr=err_e, fmt="s", label="in e")
-    pc = tc.cascade_populations(tt, c["j"], T1)
+    pc = populations(tt, c["j"], c["T1"])
     ax[1].plot(tt, c["R0"] * pc[1], "--", color="C1", label=f"cascade j={c['j']}: $\\chi^2$ {c['chi2']:.0f}")
-    for fit_, kind, ls in ((fast, "fast", "-"), (byp, "bypass", "-.")):
-        pp = populations(tt, fit_["j"], T1, fit_["x"], kind)
-        ax[1].plot(tt, fit_["R0"] * pp[1], ls, color="C3" if kind == "fast" else "C2",
-                   label=f"{kind} x={fit_['x']:.2f}: $\\chi^2$ {fit_['chi2']:.0f}")
+    for kind, ls, col in (("fast", "-", "C3"), ("bypass", "-.", "C2"), ("upper", ":", "C4"), ("upper3", ":", "C5")):
+        fit_ = fits[kind]
+        pp = populations(tt, fit_["j"], fit_["T1"], fit_["x"], kind)
+        ax[1].plot(tt, fit_["R0"] * pp[1], ls, color=col, label=f"{kind} x={fit_['x']:.2f}: $\\chi^2$ {fit_['chi2']:.0f}")
     ax[1].set_xscale("log"); ax[1].set_xlabel("delay ($\\mu$s)"); ax[1].set_ylabel("population"); ax[1].legend(fontsize=6)
     ax[1].set_title(f"(3) residual after x{top}", fontsize=9)
     dd = np.linspace(0, DELTAS_US[-1], 200)
@@ -319,7 +376,7 @@ def analyse(data, qubit, out_dir, n_boot=300, seed=763):
     msg_m = "onset not reached" if m["value"] is None else f"onset {m['value']:.1f} dB above readout"
     report.update(code="MEASURED", message=f"{report['swap']['verdict']}: T1e {joint['T1e']:.0f} +- {joint['T1e_err']:.0f} us vs T1 "
                   f"{T1:.0f} +- {T1e_ref:.0f} (r {r:.2f} +- {sr:.2f}); {report['residual']['verdict']}: cascade peak "
-                  f"{peak_model:.2f} vs p_e {p_e[k]:.2f} +- {err_e[k]:.2f}, chi2 gain {gain:.0f}; {msg_m}")
+                  f"{peak_model:.2f} vs p_e {p_e[k]:.2f} +- {err_e[k]:.2f}, chi2 gain {gain:.0f}; pathway {path}; {msg_m}")
     return report
 
 
