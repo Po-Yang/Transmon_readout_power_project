@@ -1,7 +1,8 @@
 # readout_trace node
 
-One QUAlibrate node (`readout_trace.py`) for the six experiments of the PHYS 763 final project. The parameter
-`experiment` selects one of `calib`, `stark`, `thresholds`, `residual`, `rivals`, `fdecay`; the node imports the
+One QUAlibrate node (`readout_trace.py`) for the six experiments of the PHYS 763 final project, plus `review`, the checks
+asked for in peer review. The parameter `experiment` selects one of `calib`, `stark`, `thresholds`, `residual`, `rivals`,
+`fdecay`, `review`; the node imports the
 programs and analyses from the `trace*.py` files in `../experiments` and never changes the calibration state.
 
 ## From the terminal
@@ -15,7 +16,7 @@ Run from the `qolab-start` folder so its environment is used.
 ```
 
 `--qubit`, and for `fdecay` `--anharm-mhz` and `--a-pi`, are optional. Run `calib` before `stark` and `thresholds`,
-which read the resonance and kappa from the newest calib run.
+which read the resonance and kappa from the newest calib run; `review` needs no other run.
 
 ## In the QUAlibrate interface
 

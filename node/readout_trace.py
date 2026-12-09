@@ -14,6 +14,7 @@ import trace2_thresholds           # noqa: E402
 import trace3_residual             # noqa: E402
 import trace4_rivals               # noqa: E402
 import trace5_fdecay               # noqa: E402
+import trace6_review               # noqa: E402
 
 from qualibrate import NodeParameters, QualibrationNode                                       # noqa: E402
 from qualibration_libs.parameters import CommonNodeParameters, QubitsExperimentNodeParameters  # noqa: E402
@@ -22,13 +23,15 @@ from quam_config import Quam                                                    
 # %% {Node initialisation}
 description = """
         READOUT TRACE: what strong readout does to a transmon, and what it leaves behind
-One node for the six experiments of the PHYS 763 final project, chosen with the parameter `experiment`:
+One node for the seven experiments of the PHYS 763 final project, chosen with the parameter `experiment`:
     calib       resonator spectroscopy of g and e (kappa, 2 chi), T1, ac-Stark Ramsey, SNR and fidelity against power
     stark       ac-Stark Ramsey at small amplitudes, with a 2 us and a 200 ns drive (photon number at the readout amplitude)
     thresholds  prepared g, 2 us resonator pulse at 10 amplitudes x 7 offsets; amplitude where g starts to read as excited
     residual    prepared g, pulse at 4 amplitudes, wait 3-700 us, read with and without pi; populations and their decay
     rivals      low-power resonator spectroscopy 10, 100, 300 us after a pulse at the power limit
     fdecay      e-f spectroscopy and Rabi, then a prepared |f> read three ways (none, pi_ge, pi_ef + pi_ge)
+    review      for the peer review: |e> lifetime after the pulse (swap difference), residual at the power limit,
+                and a 0.5 dB amplitude sweep at the readout frequency; needs no other run
 Every resonator pulse stays at or below -20 dBm. The calibration state is only read: all changes (a strong readout pulse,
 a 200 ns drive, an e-f pulse, the XY LO at 5.0 GHz for fdecay) exist in memory for this run.
 
@@ -47,7 +50,7 @@ class Parameters(NodeParameters, CommonNodeParameters, QubitsExperimentNodeParam
     qubits: Optional[List[str]] = ["Q6"]
     """The qubit to measure (one). Default ["Q6"]."""
     multiplexed: bool = False
-    experiment: Literal["calib", "stark", "thresholds", "residual", "rivals", "fdecay"] = "calib"
+    experiment: Literal["calib", "stark", "thresholds", "residual", "rivals", "fdecay", "review"] = "calib"
     """Which experiment to run."""
     anharm_mhz: Optional[float] = None
     """fdecay only: e-f line below the g-e line, to skip the e-f spectroscopy."""
@@ -62,9 +65,9 @@ class Parameters(NodeParameters, CommonNodeParameters, QubitsExperimentNodeParam
 
 
 JOBS = {"calib": trace1_calib, "stark": trace1b_stark, "thresholds": trace2_thresholds, "residual": trace3_residual,
-        "rivals": trace4_rivals, "fdecay": trace5_fdecay}
+        "rivals": trace4_rivals, "fdecay": trace5_fdecay, "review": trace6_review}
 FOLDERS = {"calib": "trace1_calib", "stark": "trace1b_stark", "thresholds": "trace2_thresholds", "residual": "trace3_residual",
-           "rivals": "trace4_rivals", "fdecay": "trace5_fdecay"}
+           "rivals": "trace4_rivals", "fdecay": "trace5_fdecay", "review": "trace6_review"}
 GOOD = {"CALIBRATED", "MEASURED"}
 
 node = QualibrationNode[Parameters, Quam](

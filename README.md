@@ -53,5 +53,6 @@ git clone https://github.com/Po-Yang/Transmon_readout_power_project.git final_pr
 .venv/bin/python ../final_project_tests/tests/test_trace.py      # offline checks
 ```
 
-`--experiment` is one of `calib`, `stark`, `thresholds`, `residual`, `rivals`, `fdecay`; run `calib` first.
+`--experiment` is one of `calib`, `stark`, `thresholds`, `residual`, `rivals`, `fdecay`, and `review` (the peer-review
+checks); run `calib` first.
 [`node/README.md`](node/README.md) covers reanalysis of saved runs and the QUAlibrate interface.
