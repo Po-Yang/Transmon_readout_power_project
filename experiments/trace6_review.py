@@ -19,9 +19,15 @@
       bypass    each level k >= 2 goes to k-1 with probability x and straight to |g> otherwise
       upper     every level k >= 2 decays at x k / T1 (|e> unchanged)
       upper3    every level k >= 3 decays at x k / T1 (|e>, |f> unchanged; |f> decayed at 2.06 +- 0.25 / T1 on 12-02)
-(4) Prepared g and a 2 us pulse at the readout frequency, in 0.5 dB amplitude steps.
+(4) Prepared g and a 2 us pulse at the readout frequency, in 0.5 dB amplitude steps (up to 7 dB, never above -20 dBm).
     Where does g start to read as excited (rise 0.1 and 0.25 above prepared g)? This measures the margin above the
-    calibrated readout directly, with no fit across offsets.
+    calibrated readout directly, with no fit across offsets. The onset is also given in dBm.
+    A weak |g> resonator spectroscopy (+-2 MHz) gives the resonance and kappa on this cooldown, so the onset can be
+    compared with 12-02 (readout 0.09 MHz below the |g> resonance, onset 2.5 dB above -36.7 dBm, kappa 0.59 MHz), where
+    the photon number at fixed power scales as 1 / (kappa^2 / 4 + detuning^2).
+T1 without a pulse is measured twice: before any strong pulse and after all of them (as on 12-02, where T1 followed
+the pulses). If the two agree within 2 sigma they are pooled; otherwise (T1_DRIFT: the pulses changed T1 over the
+job, not just after each pulse) the later one is used, since it saw the same pulse history as the swap reads.
 
     Residual fits follow the paper (reanalysis.py): the reads S0, S1 with binomial errors, with b, h, and the T1 of this
     job (no pulse) fitted within their own errors; the |e> rate is therefore tied to T1 unless the model changes it.
@@ -47,13 +53,17 @@ SWEEP_DB = tuple(np.round(np.arange(0.0, 7.01, 0.5), 2))   # pulse amplitude abo
 SWEEP_SHOTS = 200
 SWEEP_RESET_NS = 1_000_000
 RES_DELAYS_US = (3, 10, 30, 60, 100, 160, 250, 300, 400, 700)
+SPEC_OFFSETS_MHZ = tuple(np.round(np.arange(-2.0, 2.001, 0.1), 3))   # weak |g> spectroscopy around the readout frequency
+SPEC_REL = 0.3
+SPEC_REPS = 60
+SPEC_RESET_NS = 20_000                                      # prepared g only, no pi pulse, weak tone
 RES_SHOTS = 150
 TAUS_US = (160, 250)                                        # wait after the pulse before the swapping pi
 DELTAS_US = (0, 60, 120)                                    # further wait before the readout
 DIFF_SHOTS = 400
 PULSE_RESET_NS = 1_200_000
 T1_DELAYS_US = (2, 10, 25, 50, 80, 120, 180, 260)
-T1_SHOTS = 400
+T1_SHOTS = 250                                              # twice: before and after the strong pulses
 T1_RESET_NS = 500_000
 REF_SHOTS = 300
 MIN_WAIT_US = 0.016
@@ -65,54 +75,66 @@ LOWERS = {"fast": lambda x: x > 1, "bypass": lambda x: x < 1, "upper": lambda x:
 CHI2_STEP = 9.0
 
 
-def sweep_amps():
-    return [float(np.round(10 ** (d / 20), 4)) for d in SWEEP_DB]
+def sweep_db(qubit):
+    """The sweep steps that stay at or below the power limit."""
+    top_db = 20 * np.log10(tc.amp_top(qubit))
+    return [float(d) for d in SWEEP_DB if d <= top_db + 1e-9]
+
+
+def sweep_amps(qubit):
+    return [float(np.round(10 ** (d / 20), 4)) for d in sweep_db(qubit)]
 
 
 def rows(qubit):
-    """(label, amplitude, tau us, pi after tau, delta us, pi before readout, prepared, shots, reset ns).
+    """(label, amplitude, tau us, pi after tau, delta us, pi before readout, prepared, shots, reset ns,
+    readout offset MHz, readout amplitude relative to the calibrated one).
 
     No strong pulse when the amplitude is 0. Rows without a pulse come first, so their short reset is never
-    the one that follows a strong pulse.
+    the one that follows a strong pulse; after the pulses, the end references (long reset) come before T1.
     """
     top = tc.amp_top(qubit)
     w0 = MIN_WAIT_US
-    out = [("ref_g", 0.0, w0, 0, w0, 0, 0, REF_SHOTS, T1_RESET_NS), ("ref_e", 0.0, w0, 0, w0, 0, 1, REF_SHOTS, T1_RESET_NS)]
-    out += [(("t1", t), 0.0, t, 0, w0, 0, 1, T1_SHOTS, T1_RESET_NS) for t in T1_DELAYS_US]
+    out = [("ref_g", 0.0, w0, 0, w0, 0, 0, REF_SHOTS, T1_RESET_NS, 0.0, 1.0),
+           ("ref_e", 0.0, w0, 0, w0, 0, 1, REF_SHOTS, T1_RESET_NS, 0.0, 1.0)]
+    out += [(("t1", t), 0.0, t, 0, w0, 0, 1, T1_SHOTS, T1_RESET_NS, 0.0, 1.0) for t in T1_DELAYS_US]
+    out += [(("spec", f), 0.0, w0, 0, w0, 0, 0, SPEC_REPS, SPEC_RESET_NS, f, SPEC_REL) for f in SPEC_OFFSETS_MHZ]
     ring = tc.RING_DOWN_NS * 1e-3
-    out += [(("sweep", a), a, ring, 0, w0, 0, 0, SWEEP_SHOTS, SWEEP_RESET_NS) for a in sweep_amps()]
+    out += [(("sweep", a), a, ring, 0, w0, 0, 0, SWEEP_SHOTS, SWEEP_RESET_NS, 0.0, 1.0) for a in sweep_amps(qubit)]
     for t in RES_DELAYS_US:
         for pi in (0, 1):
-            out.append((("res", t, pi), top, t, 0, w0, pi, 0, RES_SHOTS, PULSE_RESET_NS))
+            out.append((("res", t, pi), top, t, 0, w0, pi, 0, RES_SHOTS, PULSE_RESET_NS, 0.0, 1.0))
     for tau in TAUS_US:
         for d in DELTAS_US:
             for pi in (0, 1):
-                out.append((("diff", tau, d, pi), top, tau, pi, max(d, w0), 0, 0, DIFF_SHOTS, PULSE_RESET_NS))
-    out += [("ref_g_end", 0.0, w0, 0, w0, 0, 0, REF_SHOTS // 2, PULSE_RESET_NS),
-            ("ref_e_end", 0.0, w0, 0, w0, 0, 1, REF_SHOTS // 2, PULSE_RESET_NS)]
+                out.append((("diff", tau, d, pi), top, tau, pi, max(d, w0), 0, 0, DIFF_SHOTS, PULSE_RESET_NS, 0.0, 1.0))
+    out += [("ref_g_end", 0.0, w0, 0, w0, 0, 0, REF_SHOTS // 2, PULSE_RESET_NS, 0.0, 1.0),
+            ("ref_e_end", 0.0, w0, 0, w0, 0, 1, REF_SHOTS // 2, PULSE_RESET_NS, 0.0, 1.0)]
+    out += [(("t1_end", t), 0.0, t, 0, w0, 0, 1, T1_SHOTS, T1_RESET_NS, 0.0, 1.0) for t in T1_DELAYS_US]
     return out
 
 
 def build(machine, qubit):
-    from qm.qua import program, declare, declare_stream, for_, for_each_, save, align, wait, if_, stream_processing, fixed
+    from qm.qua import (program, declare, declare_stream, for_, for_each_, save, align, wait, if_, stream_processing, fixed,
+                        update_frequency)
     common.add_readout_hi(qubit)
     table = rows(qubit)
     tc.check_scales(qubit, [r[1] for r in table])
     xy, rr = qubit.xy.name, qubit.resonator.name
     cyc = lambda us: max(int(round(us * 250)), 4)
+    if0 = int(qubit.resonator.intermediate_frequency)
     cols = dict(sc=[r[1] / common.BASE_SCALE for r in table], on=[int(r[1] > 0) for r in table],
                 w1=[cyc(r[2]) for r in table], pm=[r[3] for r in table], w2=[cyc(r[4]) for r in table],
                 pe=[r[5] for r in table], prep=[r[6] for r in table], count=[r[7] for r in table],
-                reset=[r[8] // 4 for r in table])
+                reset=[r[8] // 4 for r in table], f_ro=[int(if0 + r[9] * 1e6) for r in table], ro_sc=[r[10] for r in table])
+    keys = ("sc", "on", "w1", "pm", "w2", "pe", "prep", "count", "reset", "f_ro", "ro_sc")
     with program() as prog:
         n = declare(int); on = declare(int); w1 = declare(int); pm = declare(int); w2 = declare(int); pe = declare(int)
-        prep = declare(int); count = declare(int); reset = declare(int)
+        prep = declare(int); count = declare(int); reset = declare(int); f_ro = declare(int); ro_sc = declare(fixed)
         sc = declare(fixed); I0 = declare(fixed); Q0 = declare(fixed); I = declare(fixed); Q = declare(fixed)
         n_st = declare_stream(); I_st = declare_stream(); Q_st = declare_stream()
         machine.initialize_qpu(target=qubit)
         align()
-        with for_each_((sc, on, w1, pm, w2, pe, prep, count, reset),
-                       tuple(cols[k] for k in ("sc", "on", "w1", "pm", "w2", "pe", "prep", "count", "reset"))):
+        with for_each_((sc, on, w1, pm, w2, pe, prep, count, reset, f_ro, ro_sc), tuple(cols[k] for k in keys)):
             with for_(n, 0, n < count, n + 1):
                 save(n, n_st)
                 wait(reset, xy, rr)
@@ -132,7 +154,9 @@ def build(machine, qubit):
                 with if_(pe == 1):
                     qubit.xy.play("x180")
                 qubit.align()
-                qubit.resonator.measure("readout", qua_vars=(I, Q))
+                update_frequency(rr, f_ro)
+                qubit.resonator.measure("readout", amplitude_scale=ro_sc, qua_vars=(I, Q))
+                update_frequency(rr, if0)                       # every strong pulse is played at the readout frequency
                 save(I, I_st); save(Q, Q_st)
                 qubit.resonator.wait(common.DEPLETION_NS // 4)
                 qubit.align()
@@ -271,20 +295,38 @@ def analyse(data, qubit, out_dir, n_boot=300, seed=763):
         report.update(code="STOP_CONTROL", message="prepared g and e are not separated: check the qubit")
         return report
 
-    # T1 without a pulse
-    t1_y = np.array([P[("t1", t)] for t in T1_DELAYS_US])
-    t1 = tc.exp_fit(T1_DELAYS_US, t1_y, tc.binom_err(t1_y, T1_SHOTS), t0=60)
-    T1, T1e_ref = t1["T"], t1["err"]
-    report["T1"] = dict(t1, delays_us=list(T1_DELAYS_US), e_like=t1_y.tolist())
-    if T1 != T1:
-        report.update(code="NO_T1", message="the T1 fit failed, so nothing can be compared with it")
+    # T1 without a pulse, before and after the strong pulses
+    t1_fits = {}
+    for tag in ("t1", "t1_end"):
+        yy = np.array([P[(tag, t)] for t in T1_DELAYS_US])
+        t1_fits[tag] = dict(tc.exp_fit(T1_DELAYS_US, yy, tc.binom_err(yy, T1_SHOTS), t0=60), e_like=yy.tolist())
+    a_, z_ = t1_fits["t1"], t1_fits["t1_end"]
+    if z_["T"] != z_["T"]:
+        report.update(code="NO_T1", message="the T1 fit after the pulses failed, so nothing can be compared with it")
         return report
+    drift = (z_["T"] - a_["T"]) / np.hypot(a_["err"], z_["err"]) if a_["T"] == a_["T"] else float("nan")
+    if abs(drift) < 2:
+        yy = np.concatenate((a_["e_like"], z_["e_like"]))
+        pooled = tc.exp_fit(np.tile(T1_DELAYS_US, 2), yy, tc.binom_err(yy, T1_SHOTS), t0=60)
+        T1, T1e_ref, t1_used = pooled["T"], pooled["err"], "pooled"
+    else:
+        T1, T1e_ref, t1_used = z_["T"], z_["err"], "end"
+    report["T1"] = dict(T=T1, err=T1e_ref, used=t1_used, drift_sigma=float(drift),
+                        verdict="T1_STABLE" if abs(drift) < 2 else "T1_DRIFT", delays_us=list(T1_DELAYS_US),
+                        before=t1_fits["t1"], after=t1_fits["t1_end"])
+
+    # weak |g> spectroscopy: the resonance and kappa on this cooldown
+    z = np.array([np.mean(block[("spec", f)][0]) + 1j * np.mean(block[("spec", f)][1]) for f in SPEC_OFFSETS_MHZ])
+    spec = tc.fit_notch(SPEC_OFFSETS_MHZ, z)
+    report["spectroscopy"] = dict(offsets_mhz=list(SPEC_OFFSETS_MHZ), abs_z=np.abs(z).tolist(),
+                                  center_mhz=spec["center"], center_err=spec["center_err"], kappa_mhz=spec["kappa"],
+                                  kappa_err=spec["kappa_err"], readout_minus_resonance_mhz=-spec["center"])
 
     # (4) fine amplitude sweep at the readout frequency
-    amps = sweep_amps()
+    amps = sweep_amps(qubit)
     y = np.array([P[("sweep", a)] for a in amps])
     rise = y - P["ref_g"]
-    sweep = dict(amps=amps, db=list(SWEEP_DB), e_like=y.tolist(), baseline=P["ref_g"], margin_db={})
+    sweep = dict(amps=amps, db=sweep_db(qubit), e_like=y.tolist(), baseline=P["ref_g"], margin_db={}, onset_dbm={})
     for lv in LEVELS:
         a_th = tc.crossing(amps, rise, lv)
         boot = []
@@ -296,6 +338,7 @@ def analyse(data, qubit, out_dir, n_boot=300, seed=763):
                 boot.append(20 * np.log10(c))
         sweep["margin_db"][str(lv)] = dict(value=None if a_th is None else float(20 * np.log10(a_th)),
                                            err=float(np.std(boot)) if len(boot) > 10 else None)
+        sweep["onset_dbm"][str(lv)] = None if a_th is None else float(tc.peak_dbm(qubit, a_th))
     report["sweep"] = sweep
 
     # (3) residual at the power limit
@@ -343,8 +386,8 @@ def analyse(data, qubit, out_dir, n_boot=300, seed=763):
 
     # figure
     plt = common.figure()
-    fig, ax = plt.subplots(1, 3, figsize=(13, 3.8))
-    ax[0].plot(SWEEP_DB, rise, "o-")
+    fig, ax = plt.subplots(1, 4, figsize=(17, 3.8))
+    ax[0].plot(sweep["db"], rise, "o-")
     for lv in LEVELS:
         ax[0].axhline(lv, ls=":", color="0.5")
     ax[0].set_xlabel("pulse above calibrated readout (dB)"); ax[0].set_ylabel("excited-like rise above prepared g")
@@ -370,11 +413,17 @@ def analyse(data, qubit, out_dir, n_boot=300, seed=763):
     ax[2].set_title(f"(2) $T_{{1e}}$ {joint['T1e']:.0f} $\\pm$ {joint['T1e_err']:.0f} $\\mu$s after the pulse; "
                     f"$T_1$ {T1:.0f} (dotted)", fontsize=8)
     ax[2].legend(fontsize=7)
+    ff = np.linspace(SPEC_OFFSETS_MHZ[0], SPEC_OFFSETS_MHZ[-1], 400)
+    ax[3].plot(SPEC_OFFSETS_MHZ, np.abs(z), "o", ms=3)
+    ax[3].plot(ff, np.abs(tc.notch_from(spec, ff)), "-")
+    ax[3].set_xlabel("offset from readout frequency (MHz)"); ax[3].set_ylabel("|S| (a.u.)")
+    ax[3].set_title(f"|g> resonance {spec['center']:+.3f} MHz, $\\kappa$ {spec['kappa']:.2f}; "
+                    f"T1 {a_['T']:.0f} before, {z_['T']:.0f} after the pulses", fontsize=8)
     fig.tight_layout(); fig.savefig(out_dir / "review.png", dpi=150); plt.close(fig)
 
     m = sweep["margin_db"]["0.1"]
     msg_m = "onset not reached" if m["value"] is None else f"onset {m['value']:.1f} dB above readout"
-    report.update(code="MEASURED", message=f"{report['swap']['verdict']}: T1e {joint['T1e']:.0f} +- {joint['T1e_err']:.0f} us vs T1 "
+    report.update(code="MEASURED", message=f"{report['T1']['verdict']}; {report['swap']['verdict']}: T1e {joint['T1e']:.0f} +- {joint['T1e_err']:.0f} us vs T1 "
                   f"{T1:.0f} +- {T1e_ref:.0f} (r {r:.2f} +- {sr:.2f}); {report['residual']['verdict']}: cascade peak "
                   f"{peak_model:.2f} vs p_e {p_e[k]:.2f} +- {err_e[k]:.2f}, chi2 gain {gain:.0f}; pathway {path}; {msg_m}")
     return report
