@@ -155,7 +155,8 @@ readout & 2\,$\mu$s, $-36.7$\,dBm & $\bar n_g$, $\bar n_e$ at $a=1$ & $357\pm11\
 The experiments follow the stimulation sequence of Wang \textit{et al.}~\cite{Wang2026} [Fig.~\ref{fig:seq}(a)]: from
 $|g\rangle$ or $|e\rangle$, a 2\,$\mu$s resonator pulse of amplitude $a$ at offset $\Delta$, a wait $t\geq3\,\mu$s (about
 $11/\kappa$, enough to empty the resonator), and the calibrated readout. Without the multitone readout of
-Ref.~\cite{Wang2026}, an optional $\pi$ pulse before the readout separates $|e\rangle$ from the levels above it. One
+Ref.~\cite{Wang2026}, an optional $\pi$ pulse before the readout separates $|e\rangle$ from the levels above it. Shots
+are separated by a passive wait of 0.5\,ms, at least $5\,T_1$, or 1--1.2\,ms when the sequence contains a strong pulse. One
 QUAlibrate node runs all of them (Sec.~\ref{sec:repro}).
 \begin{figure}[t]
 \centering
@@ -276,19 +277,18 @@ $\Gamma_fT_1=2$, $\beta=1$ (dashed); the point at $t\approx0$ is drawn at 0.5\,$
 \label{fig:residual}
 \end{figure}
 
-\subsection{Resonator response after the pulse}
+\subsection{Resonator response after the pulse}\label{sec:spec}
 At all three delays the resonator spectrum differs from the $|g\rangle$ reference (Fig.~\ref{fig:rivals}). The mixture of Eq.~(\ref{eq:mixture}) places the second dip at
 $-1.07\pm0.03$\,MHz at 10\,$\mu$s, at the computed dip of level 3, and at $-0.90\pm0.04$\,MHz at 100\,$\mu$s, between
 the dips of levels 2 and 3 and within $2\sigma$ of the bare resonator ($-0.98$\,MHz). At 100\,$\mu$s the weights match the residual experiment
-($p_x=0.43\pm0.05$ against $p_{>e}=0.47\pm0.06$; $p_e=0.18\pm0.07$ against $0.20\pm0.04$). At 10\,$\mu$s they do not (0.60 against 0.90), and a
-single dip broadened to 1.4\,MHz fits better, as several overlapping dips would. At 300\,$\mu$s,
+($p_x=0.43\pm0.05$ against $p_{>e}=0.47\pm0.06$; $p_e=0.18\pm0.07$ against $0.20\pm0.04$), although both fits are equally good. At 10\,$\mu$s they do not (0.60 against 0.90), and a
+single dip broadened to 1.4\,MHz fits better, as several overlapping dips would. At 300\,$\mu$s the mixture fits better, with
 $p_x=0.11\pm0.03$ against $0.04\pm0.04$.
 \begin{figure}[t]
 \centering
 \includegraphics[width=\linewidth]{figs/fig4_rivals.pdf}
-\caption{Resonator spectroscopy 10, 100, and 300\,$\mu$s after a pulse at $a=6.8$, with the $|g\rangle$
-reference. Solid: Eq.~(\ref{eq:mixture}), with the second dip at $f_x$ (dotted); dashed: one shifted, broadened dip.
-$\chi^2$ of the two fits: 156 vs 101, 114 vs 116, and 75 vs 100 (79 degrees of freedom). Computed dips: $-0.83$ ($k=2$),
+\caption{Resonator spectroscopy after a pulse at $a=6.8$. Solid: Eq.~(\ref{eq:mixture}), second dip at $f_x$ dotted; dashed: one shifted, broadened dip
+($\chi^2$ in Table~\ref{tab:spec}). Computed dips: $-0.83$ ($k=2$),
 $-1.05$ to $-1.10$ ($k=3$), and $-0.98$\,MHz (bare resonator).}
 \label{fig:rivals}
 \end{figure}
@@ -309,8 +309,9 @@ $p_e$ to 0.28--0.34 (Appendix~\ref{app:analysis}). The readout assumption of
 Eq.~(\ref{eq:pops}) accounts for at most 0.03 of the deficit and the decay of $|f\rangle$ for none, so the missing
 population lies above $|f\rangle$ and returns to $|g\rangle$ largely without passing through $|e\rangle$.
 
-\paragraph{H3: population or resonator.} From 100\,$\mu$s on, the weights of the mixture match the populations of the
-residual experiment, as a population predicts and a changed resonator does not. As it does not cascade through levels 2
+\paragraph{H3: population or resonator.} The spectra alone are ambiguous (Sec.~\ref{sec:spec}). What favours a population is that from 100\,$\mu$s
+on the mixture weights agree within $1.3\sigma$ with the populations measured independently in the residual experiment
+(Table~\ref{tab:spec}), which a changed resonator would not predict. As the population does not cascade through levels 2
 and 3 (H2), its dip, within $2\sigma$ of the bare resonator~\cite{Reed2010}, more likely comes from highly excited states
 near the top of the well, which barely pull the resonator; this is an inference.
 
@@ -394,6 +395,25 @@ that falls below $K\bar n$ by 25\% at $\bar n=650$ and by nearly 40\% at 1270, c
 \textit{Cascade from 100\,$\mu$s:} if the 100\,$\mu$s dip were the population-weighted mean of the dips of levels 2 and 3,
 its position $\pm1\sigma$ would put 56--91\% of $p_{>e}$ in level 2 and the rest in level 3; with that, or with all of it in
 level 3, the cascade with $T_1=91\,\mu$s would raise $p_e$ from 0.20 to 0.28--0.34 within 50--80\,$\mu$s.
+\textit{Spectroscopy against the residual:} Table~\ref{tab:spec} lists both fits and the populations of the two experiments.
+\begin{table}[h]
+\centering\small
+\caption{Resonator spectroscopy after a pulse at $a=6.8$ against the residual experiment. $\chi^2$: the $|g\rangle$
+reference unchanged (82 degrees of freedom), the mixture of Eq.~(\ref{eq:mixture}), and one shifted, broadened dip (79
+each); for the mixture, $p_{>e}$ is $p_x$. The residual has no point at 300\,$\mu$s; its values there are interpolated between 250 and 400\,$\mu$s.}
+\label{tab:spec}
+\begin{tabular}{rrrrrrrrr}
+\toprule
+& \multicolumn{3}{c}{$\chi^2$} & & \multicolumn{2}{c}{$p_{>e}$} & \multicolumn{2}{c}{$p_e$} \\
+\cmidrule(lr){2-4}\cmidrule(lr){6-7}\cmidrule(lr){8-9}
+$t$ ($\mu$s) & unchanged & mixture & one dip & $f_x-f_g$ (MHz) & mixture & residual & mixture & residual \\
+\midrule
+10 & 1267 & 156 & 101 & $-1.07\pm0.03$ & $0.60\pm0.04$ & $0.90\pm0.04$ & $0.20\pm0.06$ & $0.04\pm0.03$ \\
+100 & 709 & 114 & 116 & $-0.90\pm0.04$ & $0.43\pm0.05$ & $0.47\pm0.06$ & $0.18\pm0.07$ & $0.20\pm0.04$ \\
+300 & 129 & 75 & 100 & $-1.21\pm0.12$ & $0.11\pm0.03$ & $0.04\pm0.04$ & $0.09\pm0.04$ & $0.07\pm0.03$ \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \section{Comparison with the pre-tests}\label{app:pretests}
 The project abstract cited two pre-test results, single runs at an earlier operating point, to be repeated with new data.
