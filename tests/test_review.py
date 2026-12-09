@@ -58,18 +58,25 @@ def rise_truth(db):
     return 0.9 / (1 + 8 * np.exp(-(db - ONSET_DB) / 0.6))
 
 
-def fake(qubit, kind, seed=0):
+SPEC_TRUTH = dict(C=2.0e-4 - 1.5e-4j, tau=0.4, d=0.54, phi=0.0, f0=0.09, kappa=0.6)   # |g> dip 0.09 MHz above readout
+
+
+def fake(qubit, kind, seed=0, T1_end=T1):
     rng = np.random.default_rng(seed)
     G, p0 = after_pulse(kind)
     I, Q = [], []
-    for key, a, tau, pm, d, pe, prep, n, _ in j6.rows(qubit):
+    for key, a, tau, pm, d, pe, prep, n, *_ in j6.rows(qubit):
         tag = key[0] if isinstance(key, tuple) else key
+        if tag == "spec":
+            zz = tc.notch(key[1], **SPEC_TRUTH)
+            I.append(zz.real + rng.normal(0, 6e-5, n)); Q.append(zz.imag + rng.normal(0, 6e-5, n))
+            continue
         if tag in ("ref_g", "ref_g_end"):
             p = B
         elif tag in ("ref_e", "ref_e_end"):
             p = H
-        elif tag == "t1":
-            p = B + (H - B) * np.exp(-tau / T1)
+        elif tag in ("t1", "t1_end"):
+            p = B + (H - B) * np.exp(-tau / (T1 if tag == "t1" else T1_end))
         elif tag == "sweep":
             p = B + rise_truth(20 * np.log10(a))
         else:
@@ -103,8 +110,18 @@ def main():
     print(f"  fast truth (r 2.1, T1e {T1 / 2.1:.0f} us): {r['code']}: {r['message']}")
     assert r["code"] == "MEASURED"
     m = r["sweep"]["margin_db"]["0.1"]
-    print(f"  sweep: onset {m['value']:.2f} +- {m['err']:.2f} dB (truth {ONSET_DB})")
+    print(f"  sweep: onset {m['value']:.2f} +- {m['err']:.2f} dB (truth {ONSET_DB}), {r['sweep']['onset_dbm']['0.1']:.1f} dBm")
     assert abs(m["value"] - ONSET_DB) < 3 * m["err"] + 0.25
+    sp = r["spectroscopy"]
+    print(f"  spectroscopy: resonance {sp['center_mhz']:+.3f} +- {sp['center_err']:.3f} MHz (truth +0.09), "
+          f"kappa {sp['kappa_mhz']:.2f} (0.60)")
+    assert abs(sp["center_mhz"] - 0.09) < 0.03 and abs(sp["kappa_mhz"] - 0.6) < 0.1
+    print(f"  T1: {r['T1']['verdict']} ({r['T1']['used']}), {r['T1']['T']:.0f} +- {r['T1']['err']:.0f} us")
+    assert r["T1"]["verdict"] == "T1_STABLE"
+    rd = j6.analyse(fake(qubit, "bypass", seed=5, T1_end=55.0), qubit, tmp(), n_boot=20)
+    print(f"  drift truth (T1 91 before, 55 after the pulses; bypass): {rd['T1']['verdict']}, used {rd['T1']['used']} "
+          f"{rd['T1']['T']:.0f} us; r {rd['swap']['r']:.2f}, {rd['swap']['verdict']}")
+    assert rd["T1"]["verdict"] == "T1_DRIFT" and rd["T1"]["used"] == "end"
 
     N = int(sys.argv[1]) if len(sys.argv) > 1 else 20
     tally = {}
