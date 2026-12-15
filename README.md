@@ -1,6 +1,6 @@
 # Readout Power Limits and the Long-Lived Trace of Strong Readout in a Transmon
 
-Code and data for the project.  The paper is in `paper/draft.tex`.
+Code and data for the project. The paper text is not kept in this repository.
 
 Readout power is usually chosen for signal-to-noise ratio, but above some power the readout drive itself excites the
 transmon. Custom QUA sequences on the Qolab platform map where that happens on one transmon (Q6) and what a strong
@@ -33,7 +33,7 @@ pulse leaves behind.
 |---|---|
 | `node/` | the QUAlibrate node |
 | `experiments/` | QUA programs and analyses of the six experiments |
-| `paper/` | the paper, its figures, and the scripts that compute them |
+| `paper/` | the paper's figures and the scripts that compute its numbers and figures |
 | `tests/` | offline checks of the analyses |
 | `pretests/` | feasibility tests run before the main experiments |
 | `out/` | raw data of every Q6 run on Qolab Start (`paper/runs.json` lists the six used in the paper) |

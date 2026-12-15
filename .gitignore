@@ -8,3 +8,13 @@ abstract/
 # peer-review files from classmates
 P*-feedback*.pdf
 p*-review*.pdf
+
+# paper text and its build output stay local
+paper/*.tex
+paper/*.bib
+paper/*.pdf
+paper/*.aux
+paper/*.log
+paper/*.bbl
+paper/*.blg
+paper/*.out
