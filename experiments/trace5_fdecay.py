@@ -46,6 +46,7 @@ def rows():
 
 def decay_program(machine, qubit, anharm_mhz, a_pi):
     from qm.qua import program, declare, declare_stream, for_, for_each_, save, align, if_, stream_processing, update_frequency, fixed
+    hg.check_xy(qubit, a_pi)
     f_if = hg.ef_if(qubit, anharm_mhz)
     if0 = int(qubit.xy.intermediate_frequency)
     table = rows()

@@ -1,5 +1,5 @@
 
-# Single QUA script generated at 2026-12-15 14:24:05.660046
+# Single QUA script generated at 2026-12-15 15:26:13.975437
 # QUA library version: 1.4.1
 
 
@@ -25,20 +25,20 @@ with program() as prog:
     set_dc_offset('q2.z', 'single', -1.55)
     set_dc_offset('q3.z', 'single', -0.715)
     wait(20, 'q2.z')
-    align('q2.xy', 'q2.resonator', 'q2.z')
+    align('q2.xy', 'q2.z', 'q2.resonator')
     align()
     with for_each_((v2,v3,v4,v5),(a1,a2,a3,a4)):
         with for_(v1,0,(v1<v5),(v1+1)):
             save(v1, r1)
             wait(125000, 'q2.xy', 'q2.resonator')
-            align('q2.xy', 'q2.resonator', 'q2.z')
+            align('q2.xy', 'q2.z', 'q2.resonator')
             with if_((v2>=1)):
                 play('x180', 'q2.xy')
             with if_((v2==2)):
                 update_frequency('q2.xy', -150004997, 'Hz', False)
                 play('EF_x180', 'q2.xy', amplitude_scale=0.87)
                 update_frequency('q2.xy', 31995002, 'Hz', False)
-            align('q2.xy', 'q2.resonator', 'q2.z')
+            align('q2.xy', 'q2.z', 'q2.resonator')
             wait(v3, 'q2.xy')
             with if_((v4==3)):
                 update_frequency('q2.xy', -150004997, 'Hz', False)
@@ -46,12 +46,12 @@ with program() as prog:
                 update_frequency('q2.xy', 31995002, 'Hz', False)
             with if_((v4>=1)):
                 play('x180', 'q2.xy')
-            align('q2.xy', 'q2.resonator', 'q2.z')
+            align('q2.xy', 'q2.z', 'q2.resonator')
             measure('readout', 'q2.resonator', dual_demod.full("iw1", "iw2", v6), dual_demod.full("iw3", "iw1", v7))
             save(v6, r2)
             save(v7, r3)
             wait(750, 'q2.resonator')
-            align('q2.xy', 'q2.resonator', 'q2.z')
+            align('q2.xy', 'q2.z', 'q2.resonator')
     with stream_processing():
         r1.save("n")
         r2.buffer(10300).save("I")
@@ -255,6 +255,7 @@ config = {
                 "EF_x180": "q2.xy.EF_x180.pulse",
             },
             "intermediate_frequency": 31995002.17658329,
+            "core": "q2",
             "MWInput": {
                 "port": ('con1', 7, 2),
                 "upconverter": 1,
@@ -267,6 +268,7 @@ config = {
                 "readout_hi": "q2.resonator.readout_hi.pulse",
             },
             "intermediate_frequency": -243184553.0,
+            "core": "q2",
             "MWOutput": {
                 "port": ('con1', 7, 1),
             },

@@ -126,8 +126,15 @@ def _to_f_var(qubit, f, if0, scale):
     qubit.align()
 
 
+def check_xy(qubit, scale):
+    """The scaled e-f pulse must stay inside the output range (q2's x180 is 0.80, Q6's was 0.09)."""
+    peak = abs(qubit.xy.operations["x180"].amplitude) * float(scale)
+    assert peak < 0.99, f"xy amplitude {peak:.2f} at scale {scale}: past the output range"
+
+
 def rabi_program(machine, qubit, anharm_mhz):
     from qm.qua import program, declare, declare_stream, for_, for_each_, save, align, stream_processing, fixed
+    check_xy(qubit, max(RABI_SCALES))
     freqs = [ef_if(qubit, anharm_mhz + d) for d in RABI_OFFSETS_MHZ]
     if0 = int(qubit.xy.intermediate_frequency)
     with program() as prog:

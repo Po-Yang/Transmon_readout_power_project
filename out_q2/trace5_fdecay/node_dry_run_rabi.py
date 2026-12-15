@@ -1,5 +1,5 @@
 
-# Single QUA script generated at 2026-12-15 14:24:05.638390
+# Single QUA script generated at 2026-12-15 15:26:13.955523
 # QUA library version: 1.4.1
 
 
@@ -16,32 +16,32 @@ with program() as prog:
     v4 = declare(fixed, )
     v5 = declare(fixed, )
     a1 = declare(int, value=[-147504997, -150004997, -152504997])
-    a2 = declare(fixed, value=[0.0, 0.09999999999999999, 0.19999999999999998, 0.3, 0.39999999999999997, 0.49999999999999994, 0.6, 0.7, 0.7999999999999999, 0.8999999999999999, 0.9999999999999999, 1.0999999999999999, 1.2, 1.2999999999999998, 1.4])
+    a2 = declare(fixed, value=[0.0, 0.08571428571428572, 0.17142857142857143, 0.2571428571428571, 0.34285714285714286, 0.4285714285714286, 0.5142857142857142, 0.6, 0.6857142857142857, 0.7714285714285715, 0.8571428571428572, 0.9428571428571428, 1.0285714285714285, 1.1142857142857143, 1.2])
     set_dc_offset('q1.z', 'single', 1.7)
     set_dc_offset('q2.z', 'single', -1.55)
     set_dc_offset('q3.z', 'single', -0.715)
     wait(20, 'q2.z')
-    align('q2.xy', 'q2.resonator', 'q2.z')
+    align('q2.xy', 'q2.z', 'q2.resonator')
     align()
     with for_(v1,0,(v1<100),(v1+1)):
         save(v1, r1)
         with for_each_((v2),(a1)):
             with for_each_((v3),(a2)):
                 wait(125000, 'q2.xy', 'q2.resonator')
-                align('q2.xy', 'q2.resonator', 'q2.z')
+                align('q2.xy', 'q2.z', 'q2.resonator')
                 update_frequency('q2.xy', 31995002, 'Hz', False)
                 play('x180', 'q2.xy')
                 update_frequency('q2.xy', v2, 'Hz', False)
                 play('EF_x180', 'q2.xy', amplitude_scale=v3)
                 update_frequency('q2.xy', 31995002, 'Hz', False)
-                align('q2.xy', 'q2.resonator', 'q2.z')
+                align('q2.xy', 'q2.z', 'q2.resonator')
                 play('x180', 'q2.xy')
-                align('q2.xy', 'q2.resonator', 'q2.z')
+                align('q2.xy', 'q2.z', 'q2.resonator')
                 measure('readout', 'q2.resonator', dual_demod.full("iw1", "iw2", v4), dual_demod.full("iw3", "iw1", v5))
                 save(v4, r2)
                 save(v5, r3)
                 wait(750, 'q2.resonator')
-                align('q2.xy', 'q2.resonator', 'q2.z')
+                align('q2.xy', 'q2.z', 'q2.resonator')
     with stream_processing():
         r1.save("n")
         r2.buffer(3, 15).average().save("I")
@@ -245,6 +245,7 @@ config = {
                 "EF_x180": "q2.xy.EF_x180.pulse",
             },
             "intermediate_frequency": 31995002.17658329,
+            "core": "q2",
             "MWInput": {
                 "port": ('con1', 7, 2),
                 "upconverter": 1,
@@ -257,6 +258,7 @@ config = {
                 "readout_hi": "q2.resonator.readout_hi.pulse",
             },
             "intermediate_frequency": -243184553.0,
+            "core": "q2",
             "MWOutput": {
                 "port": ('con1', 7, 1),
             },

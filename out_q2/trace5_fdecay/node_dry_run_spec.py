@@ -1,5 +1,5 @@
 
-# Single QUA script generated at 2026-12-15 14:24:05.627159
+# Single QUA script generated at 2026-12-15 15:26:13.944245
 # QUA library version: 1.4.1
 
 
@@ -19,26 +19,26 @@ with program() as prog:
     set_dc_offset('q2.z', 'single', -1.55)
     set_dc_offset('q3.z', 'single', -0.715)
     wait(20, 'q2.z')
-    align('q2.xy', 'q2.resonator', 'q2.z')
+    align('q2.xy', 'q2.z', 'q2.resonator')
     align()
     with for_(v1,0,(v1<100),(v1+1)):
         save(v1, r1)
         with for_each_((v2),(a1)):
             wait(125000, 'q2.xy', 'q2.resonator')
-            align('q2.xy', 'q2.resonator', 'q2.z')
+            align('q2.xy', 'q2.z', 'q2.resonator')
             update_frequency('q2.xy', 31995002, 'Hz', False)
             play('x180', 'q2.xy')
             update_frequency('q2.xy', v2, 'Hz', False)
             play('ef_probe', 'q2.xy')
             update_frequency('q2.xy', 31995002, 'Hz', False)
-            align('q2.xy', 'q2.resonator', 'q2.z')
+            align('q2.xy', 'q2.z', 'q2.resonator')
             play('x180', 'q2.xy')
-            align('q2.xy', 'q2.resonator', 'q2.z')
+            align('q2.xy', 'q2.z', 'q2.resonator')
             measure('readout', 'q2.resonator', dual_demod.full("iw1", "iw2", v3), dual_demod.full("iw3", "iw1", v4))
             save(v3, r2)
             save(v4, r3)
             wait(750, 'q2.resonator')
-            align('q2.xy', 'q2.resonator', 'q2.z')
+            align('q2.xy', 'q2.z', 'q2.resonator')
     with stream_processing():
         r1.save("n")
         r2.buffer(51).average().save("I")
@@ -242,6 +242,7 @@ config = {
                 "EF_x180": "q2.xy.EF_x180.pulse",
             },
             "intermediate_frequency": 31995002.17658329,
+            "core": "q2",
             "MWInput": {
                 "port": ('con1', 7, 2),
                 "upconverter": 1,
@@ -254,6 +255,7 @@ config = {
                 "readout_hi": "q2.resonator.readout_hi.pulse",
             },
             "intermediate_frequency": -243184553.0,
+            "core": "q2",
             "MWOutput": {
                 "port": ('con1', 7, 1),
             },

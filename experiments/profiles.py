@@ -21,7 +21,9 @@ PROFILES = {
         "trace_common": {"ANHARM_MHZ": {"q2": -182.0}},                       # state value; merged into the dict
         # Q6's state stored 215.5 MHz but the line was at 298, so the e-f search is wide again (as in the first Q6 scan).
         # XY LO at 4.5 GHz in those jobs only: g-e IF +32 MHz, e-f IF -88 to -288 MHz over the scan.
-        "h_gef_blobs": {"XY_LO_HZ": 4.5e9, "ANHARM_MHZ": np.arange(120, 321, 4.0), "RESIDUAL_AMP": 2.95},
+        # q2's x180 amplitude is 0.80: the e-f Rabi stops at x1.2 (0.96); the e-f pi is expected near x0.7
+        "h_gef_blobs": {"XY_LO_HZ": 4.5e9, "ANHARM_MHZ": np.arange(120, 321, 4.0), "RESIDUAL_AMP": 2.95,
+                        "RABI_SCALES": np.linspace(0, 1.2, 15)},
         # the review job (12-15) found the |g> dip 0.23 MHz above the readout and only ~0.2 MHz wide: 0.05 MHz steps
         "trace1_calib": {"SPEC_OFFSETS_MHZ": np.round(np.arange(-1.5, 1.001, 0.05), 3),
                          "SNR_AMPS": (0.3, 0.5, 0.7, 1, 1.3, 1.6, 2, 2.4, 2.9)},
