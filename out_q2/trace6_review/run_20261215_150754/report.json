@@ -1,0 +1,12 @@
+{
+ "code": "PROBE",
+ "qubit": "q2",
+ "shot_divisor": 20,
+ "qpu_s": 1.8423919677734375,
+ "same_core": true,
+ "estimate_s": 0.86248016,
+ "ratio": 2.136155767076935,
+ "n_values": 929,
+ "message": "timing probe: QPU 1.8423919677734375 s against 0.86 s computed",
+ "fridge": null
+}

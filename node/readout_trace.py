@@ -119,6 +119,7 @@ def create_qua_program(node: QualibrationNode[Parameters, Quam]):
     assert common.is_qolab(node.machine), "not a Qolab backend"
     qubit = node.machine.qubits[node.parameters.qubits[0]]
     profiles.apply(qubit.name)
+    profiles.prepare(qubit)
     if node.parameters.same_core:
         qubit.xy.core = qubit.resonator.core = qubit.name
     trace6_review.SHOT_DIVISOR = node.parameters.shot_divisor
@@ -189,6 +190,7 @@ def load_data(node: QualibrationNode[Parameters, Quam]):
     exp = node.parameters.experiment
     qubit = node.machine.qubits[node.parameters.qubits[0]]
     profiles.apply(qubit.name)
+    profiles.prepare(qubit)
     if exp == "fdecay":
         hg.prepare(qubit)
     else:

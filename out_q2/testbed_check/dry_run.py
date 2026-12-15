@@ -1,5 +1,5 @@
 
-# Single QUA script generated at 2026-12-15 14:58:02.432640
+# Single QUA script generated at 2026-12-15 14:59:56.258205
 # QUA library version: 1.4.1
 
 
@@ -16,7 +16,7 @@ with program() as prog:
     set_dc_offset('q2.z', 'single', -1.55)
     set_dc_offset('q3.z', 'single', -0.715)
     wait(20, 'q2.z')
-    align('q2.resonator', 'q2.xy', 'q2.z')
+    align('q2.z', 'q2.xy', 'q2.resonator')
     with for_(v1,0,(v1<100),(v1+1)):
         wait(25000, 'q2.resonator')
         measure('readout', 'q2.resonator', dual_demod.full("iw1", "iw2", v2), dual_demod.full("iw3", "iw1", v3))

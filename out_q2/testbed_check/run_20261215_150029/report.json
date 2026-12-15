@@ -1,0 +1,9 @@
+{
+ "code": "RETURNED",
+ "qubit": "q2",
+ "n": 100,
+ "I_mean": -0.0026984138041734693,
+ "I_std": 0.0012768513950668341,
+ "qpu_s": 1.2280118465423584,
+ "message": "the smallest program returns: the hang is in something the review program adds"
+}

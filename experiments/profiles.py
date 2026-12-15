@@ -34,6 +34,9 @@ PROFILES = {
                           "RES_DELAYS_US": tuple(sorted(RES_9 + (170,)))},
     },
 }
+# Elements put on one core in memory. q2's state assigns none; without it every review job on the testbed hung until
+# its timeout (3 attempts, 2026-12-15), while with it the probe returned in 1.8 s of QPU time. Q6's state had one.
+SAME_CORE = {"q2"}
 EF_GUESS = {"q2": (182.0, 0.87)}              # e-f line below g-e (MHz) and e-f pi scale, before they are measured
 
 
@@ -57,6 +60,12 @@ def apply(qubit_name):
                 setattr(mods[name], key, value)
             changed.append(f"{name}.{key}")
     return changed
+
+
+def prepare(qubit):
+    """In memory only: per-qubit fixes to the channels (the state on disk is never changed)."""
+    if qubit.name in SAME_CORE:
+        qubit.xy.core = qubit.resonator.core = qubit.name
 
 
 def ef_guess(qubit_name):

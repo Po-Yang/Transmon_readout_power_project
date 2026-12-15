@@ -19,12 +19,13 @@ TOKEN_CAP_S = 60                 # per test, over all attempts
 JOB_TIMEOUT_S = 30               # sent with the job; the client raises when the server reports it
 OVERHEAD_S = (3.5, 7.8)          # measured on the 2026-11-03 Q6 job; largest wall clock minus pulses in 9 older runs
 SLOPE_MAX = 1.16                 # largest measured/computed time ratio in the T1 runs
-# Temporary testbed (from 2026-12-15): 10 min of executing time per person. Its speed is not known yet: the first
-# review job (17.6 s of pulses computed) was still running when its 30 s timeout ended it.
+# Temporary testbed (from 2026-12-15): 10 min of executing time per person. Three review jobs hung there until their
+# timeouts because q2's xy and resonator had no common core (profiles.SAME_CORE); with one, a probe of 0.86 s of
+# pulses took 1.84 s of QPU time, and 100 readouts took 1.23 s, so the speed matches the estimate plus ~1.2 s.
 TESTBED_QUOTA_S = 600
 TESTBED_RESERVE_S = 60           # plan nothing past 540 s
-TESTBED_TIMEOUT_S = 90           # per job; a job is charged only for the time it executes
-TESTBED_CAP_S = 200              # per experiment, over all attempts
+TESTBED_TIMEOUT_S = 40           # per job; a job is charged only for the time it executes
+TESTBED_CAP_S = 250              # per experiment, over all attempts (review lost 155 s to the hang)
 DEPLETION_NS = 3000
 BASE_OP = "readout_hi"
 BASE_SCALE = 4.5
@@ -53,6 +54,7 @@ def load_machine(qubit_name=DEFAULT_QUBIT, state_dir=None):
     assert is_qolab(machine), "not a Qolab backend"
     qubit = machine.qubits[qubit_name]
     profiles.apply(qubit_name)
+    profiles.prepare(qubit)
     return machine, qubit
 
 
