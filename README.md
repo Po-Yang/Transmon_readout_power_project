@@ -37,7 +37,7 @@ pulse leaves behind.
 | `tests/` | offline checks of the analyses |
 | `pretests/` | feasibility tests run before the main experiments |
 | `out/` | raw data of every Q6 run on Qolab Start (`paper/runs.json` lists the six used in the paper) |
-| `out_q2/` | q2 on the temporary testbed (from 2026-12-15), same layout; not used in the paper's figures |
+| `out_q2/` | q2 on the temporary testbed (2026-12-15), same layout; one result in Appendix B of the paper, none in the figures |
 
 ## Usage
 
@@ -60,7 +60,12 @@ git clone https://github.com/Po-Yang/Transmon_readout_power_project.git final_pr
 checks); run `calib` first.
 
 The paper's data are from Q6 on Qolab Start. From 2026-12-15 the default qubit is `q2` on a temporary testbed
-(`--qubit q2`); `experiments/profiles.py` holds its grids (power limit only 9.4 dB above its readout, T1 about 51 µs,
-anharmonicity unknown). With `--qubit Q6` the scripts read the saved Qolab Start state, for offline checks only. Every
+(`--qubit q2`); `experiments/profiles.py` holds its grids (power limit only 9.4 dB above its readout, T1 37–68 µs on
+2026-12-15, anharmonicity unknown). With `--qubit Q6` the scripts read the saved Qolab Start state, for offline checks only. Every
 strong pulse is 2 µs long on both qubits. Tests take `--qubit=Q6` or `--qubit=q2`.
+
+Runs on q2 (2026-12-15, 233 s of testbed time in all): `review` is valid (T1e 37 ± 4 µs after the pulse against
+T1 37 ± 3 µs; used in Appendix B of the paper), and so is `calib`. The `fdecay` run is not: its e–f pulse acted as a
+g–e π pulse (the qubit stays in |g⟩ at every delay, and the fitted e–f π amplitude equals that of x180), probably
+because the xy frequency update did not take effect on the testbed. This was not pursued.
 [`node/README.md`](node/README.md) covers reanalysis of saved runs and the QUAlibrate interface.
