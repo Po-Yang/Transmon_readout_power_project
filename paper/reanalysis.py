@@ -305,10 +305,23 @@ for k, a in enumerate(samps):
 OUT["snr_robust"] = snr_rows
 OUT["fidelity"] = dict(zip(map(str, samps), calib["snr_vs_power"]["fidelity"]))
 
+# ---------------- extended cascades at the power limit (H2; the fits of trace6_review) ----------------------------------
+import trace3_residual as j3
+import trace6_review as j6
+assert (j3.N_SHOTS, j3.REF_SHOTS) == (j6.RES_SHOTS, j6.REF_SHOTS), "trace6 fits assume the shot counts of trace3"
+ext = {}
+for t1_err, tag in ((res["T1"]["err"], "T1_within_error"), (0.5, "T1_fixed")):
+    ext[tag] = {kind: j6.fit_extended(res["delays_us"], np.array(top["S0"]), np.array(top["S1"]), res["b"], res["h"],
+                                      res["T1"]["T"], t1_err, kind) for kind in ("ladder",) + j6.KINDS}
+OUT["extended_cascade"] = ext
+
 (common.OUT / "analysis").mkdir(exist_ok=True)
 (common.OUT / "analysis" / "paper_numbers.json").write_text(json.dumps(OUT, indent=1, default=float))
 
 # ---------------- summary ---------------------------------------------------------------------------------------------
+for tag, fits in OUT["extended_cascade"].items():
+    print(f"extended cascades at a={res['amps'][-1]} ({tag}):",
+          {k: (f["j"], round(f["x"], 2), round(f["x_err"], 2), round(f["T1"]), round(f["chi2"], 1)) for k, f in fits.items()})
 s = OUT["stark"]
 print(f"Stark (sign {s['sign']:+d} for both): n_g(x1) = {s['n_g_x1']:.0f} +- {100 * s['rel_stat']:.0f}% stat +- {100 * s['rel_sys']:.0f}% sys "
       f"= {100 * s['rel_total']:.0f}%; per length " + ", ".join(f"{k} {v['n_g_x1']:.0f} (chi2 {v['chi2']:.1f}/{v['dof']})" for k, v in s["per_length"].items())

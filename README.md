@@ -12,9 +12,11 @@ pulse leaves behind.
 
 - The threshold follows a Lorentzian of the resonator linewidth; its onset (n̄ ≈ 650 in linear-response units, 2.2 n_crit)
   lies 2.5 dB above the calibrated readout.
-- After a pulse at the power limit, the excitation returns to |g⟩ in about 1.85 T1, largely without passing through |e⟩.
-- 100 µs after the pulse, a second resonator dip appears; it more likely comes from highly excited states than from
-  levels 2 and 3.
+- After a pulse at the power limit, the excitation returns to |g⟩ in about 1.85 T1, but |e⟩ collects 0.20 of it instead
+  of the 0.36 a cascade predicts. Either |e⟩ decays about twice as fast after the pulse or part of the population
+  bypasses |e⟩; these data cannot tell which (the `review` job measures the |e⟩ lifetime after the pulse to decide).
+- After the pulse, the resonator spectrum is consistent with a population rather than a changed resonator: from
+  100 µs on, the weight of the second dip matches the independently measured population.
 
 ![Thresholds](paper/figs/fig2_thresholds.png)
 *Thresholds versus photon number and drive frequency.*
