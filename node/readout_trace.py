@@ -63,7 +63,9 @@ class Parameters(NodeParameters, CommonNodeParameters, QubitsExperimentNodeParam
     reanalyse_run: Optional[str] = None
     """Path to a saved run folder (out/<job>/run_*): rerun the analysis only."""
     shot_divisor: int = 1
-    """review only: divide every row's shots by this (a timing probe, 30 s timeout, not analysed)."""
+    """review only: divide every row's shots by this (a timing probe, 10 s timeout, not analysed)."""
+    same_core: bool = False
+    """In memory only: put the qubit's xy and resonator on one core, as Q6's state did (q2's state assigns none)."""
     save_to_storage: bool = False
     """Also save the node to the QUAlibrate storage. The run folder in out/ is always written."""
 
@@ -94,8 +96,10 @@ def custom_param(node: QualibrationNode[Parameters, Quam]):
     ap.add_argument("--anharm-mhz", type=float)
     ap.add_argument("--a-pi", type=float)
     ap.add_argument("--shot-divisor", type=int, default=1)
+    ap.add_argument("--same-core", action="store_true")
     args, _ = ap.parse_known_args()
     node.parameters.shot_divisor = args.shot_divisor
+    node.parameters.same_core = node.parameters.same_core or args.same_core
     if args.experiment:
         node.parameters.experiment = args.experiment
     if args.qubit:
@@ -115,6 +119,8 @@ def create_qua_program(node: QualibrationNode[Parameters, Quam]):
     assert common.is_qolab(node.machine), "not a Qolab backend"
     qubit = node.machine.qubits[node.parameters.qubits[0]]
     profiles.apply(qubit.name)
+    if node.parameters.same_core:
+        qubit.xy.core = qubit.resonator.core = qubit.name
     trace6_review.SHOT_DIVISOR = node.parameters.shot_divisor
     job = JOBS[exp]
     out = common.out_root(qubit.name) / FOLDERS[exp]
@@ -151,6 +157,7 @@ def execute_qua_program(node: QualibrationNode[Parameters, Quam]):
     if node.namespace.get("confirm_on_terminal"):
         low, high = node.namespace["token"]
         timeout = common.limits(node.machine, common.JOB_TIMEOUT_S, node.parameters.token_cap_s)[0]
+        timeout = 10 if node.parameters.shot_divisor > 1 else timeout
         print(f"\nThis spends the shared token: about {low:.0f}-{high:.0f} s, at most {timeout} s per job.")
         if common.is_testbed(node.machine):
             print(f"Testbed: speed not yet measured; {common.testbed_spent():.0f} of {common.TESTBED_QUOTA_S} s spent so far.")
@@ -160,7 +167,7 @@ def execute_qua_program(node: QualibrationNode[Parameters, Quam]):
     timeout = trace5_fdecay.JOB_TIMEOUT_S if exp == "fdecay" else common.JOB_TIMEOUT_S
     timeout, cap = common.limits(node.machine, timeout, node.parameters.token_cap_s)
     if node.parameters.shot_divisor > 1:
-        timeout = 30
+        timeout = 10
     runner = common.cloud_runner(node.machine, config, common.ledger_file(out, node.machine), timeout=timeout, cap=cap)
     run_dir = out / datetime.datetime.now().strftime("run_%Y%m%d_%H%M%S")
     run_dir.mkdir(parents=True)
@@ -214,6 +221,7 @@ def analyse_data(node: QualibrationNode[Parameters, Quam]):
             qpu = float(np.asarray(qpu).item()) if qpu is not None else None
             est = JOBS[exp].estimate(qubit)[0]
             report = dict(code="PROBE", qubit=qubit.name, shot_divisor=node.parameters.shot_divisor, qpu_s=qpu,
+                          same_core=node.parameters.same_core,
                           estimate_s=est, ratio=qpu / est if qpu else None, n_values=int(np.size(data.get("I", []))),
                           message=f"timing probe: QPU {qpu} s against {est:.2f} s computed", fridge=fridge)
         else:
