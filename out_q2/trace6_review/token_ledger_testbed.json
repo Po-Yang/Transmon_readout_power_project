@@ -14,5 +14,12 @@
   "exec_s": 90.21541810035706,
   "ok": false,
   "note": "client log: execution 14:48:46-14:50:16, stopped by the 90 s timeout (results not ready after 89.4 s); queue 7.5 min not charged"
+ },
+ {
+  "start": "2026-12-15T14:54:50.826756",
+  "timeout_s": 30,
+  "wall_s": 74.39686703681946,
+  "exec_s": 31.605345964431763,
+  "ok": false
  }
 ]
