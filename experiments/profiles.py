@@ -22,7 +22,8 @@ PROFILES = {
         # Q6's state stored 215.5 MHz but the line was at 298, so the e-f search is wide again (as in the first Q6 scan).
         # XY LO at 4.5 GHz in those jobs only: g-e IF +32 MHz, e-f IF -88 to -288 MHz over the scan.
         "h_gef_blobs": {"XY_LO_HZ": 4.5e9, "ANHARM_MHZ": np.arange(120, 321, 4.0), "RESIDUAL_AMP": 2.95},
-        "trace1_calib": {"SPEC_OFFSETS_MHZ": np.round(np.arange(-3.0, 3.001, 0.15), 3),   # kappa unknown; chi -0.39
+        # the review job (12-15) found the |g> dip 0.23 MHz above the readout and only ~0.2 MHz wide: 0.05 MHz steps
+        "trace1_calib": {"SPEC_OFFSETS_MHZ": np.round(np.arange(-1.5, 1.001, 0.05), 3),
                          "SNR_AMPS": (0.3, 0.5, 0.7, 1, 1.3, 1.6, 2, 2.4, 2.9)},
         "trace2_thresholds": {"AMPS": (1, 1.1, 1.2, 1.32, 1.45, 1.6, 1.8, 2.05, 2.4)},      # the limit is appended
         "trace3_residual": {"AMPS": (1.5, 1.9, 2.4), "DELAYS_US": RES_9},    # amplitudes provisional; limit appended
