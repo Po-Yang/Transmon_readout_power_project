@@ -111,7 +111,7 @@ def analyse(data, qubit, out_dir):
     contrast = float(is_e(I[:, 1], Q[:, 1]).mean() - is_e(I[:, 0], Q[:, 0]).mean())
     report = dict(qubit=qubit.name, calib_report=c.get("_path"), contrast=contrast, fits={})
     rot = np.exp(-2j * np.pi * np.array(PHASES))
-    lengths = {"long": c["readout_length_ns"] * 1e-3, "short": SHORT_NS * 1e-3}
+    lengths = {"long": c.get("strong_length_ns", c["readout_length_ns"]) * 1e-3, "short": SHORT_NS * 1e-3}   # Q6 reports: equal
     plt = common.figure()
     fig, ax = plt.subplots(1, 2, figsize=(11, 4))
     for col, key in enumerate(("long", "short")):

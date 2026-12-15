@@ -7,6 +7,7 @@ import numpy as np
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "experiments"))
 import common                      # noqa: E402
+import profiles                    # noqa: E402
 import h_gef_blobs as hg           # noqa: E402
 import trace1_calib                # noqa: E402
 import trace1b_stark               # noqa: E402
@@ -48,8 +49,8 @@ State update: none.
 
 
 class Parameters(NodeParameters, CommonNodeParameters, QubitsExperimentNodeParameters):
-    qubits: Optional[List[str]] = ["Q6"]
-    """The qubit to measure (one). Default ["Q6"]."""
+    qubits: Optional[List[str]] = [common.DEFAULT_QUBIT]
+    """The qubit to measure (one). Default ["q2"] on the temporary testbed; the paper's data are from Q6 on Qolab Start."""
     multiplexed: bool = False
     experiment: Literal["calib", "stark", "thresholds", "residual", "rivals", "fdecay", "review"] = "calib"
     """Which experiment to run."""
@@ -82,7 +83,7 @@ node = QualibrationNode[Parameters, Quam](
 # %% {Command line, when run as a script}
 @node.run_action(skip_if=node.modes.external)
 def custom_param(node: QualibrationNode[Parameters, Quam]):
-    """python readout_trace.py --experiment calib [--execute | --reanalyse out/trace1_calib/run_...] [--qubit Q6]"""
+    """python readout_trace.py --experiment calib [--execute | --reanalyse out/trace1_calib/run_...] [--qubit q2]"""
     ap = argparse.ArgumentParser()
     ap.add_argument("--experiment", choices=list(JOBS))
     ap.add_argument("--qubit")
@@ -107,13 +108,16 @@ def create_qua_program(node: QualibrationNode[Parameters, Quam]):
     """Build the QUA program(s), write them to out/<job>/node_dry_run_*.py, and estimate the token time."""
     from qm import generate_qua_script
     exp = node.parameters.experiment
+    assert common.is_qolab(node.machine), "not a Qolab backend"
     qubit = node.machine.qubits[node.parameters.qubits[0]]
+    profiles.apply(qubit.name)
     job = JOBS[exp]
     out = common.OUT / FOLDERS[exp]
     out.mkdir(parents=True, exist_ok=True)
     if exp == "fdecay":
         hg.prepare(qubit)
-        guess_anharm, guess_api = node.parameters.anharm_mhz or 298.0, node.parameters.a_pi_ef or 0.87
+        g_anharm, g_api = profiles.ef_guess(qubit.name)
+        guess_anharm, guess_api = node.parameters.anharm_mhz or g_anharm, node.parameters.a_pi_ef or g_api
         progs = {"spec": hg.spec_program(node.machine, qubit), "rabi": hg.rabi_program(node.machine, qubit, guess_anharm),
                  "decay": trace5_fdecay.decay_program(node.machine, qubit, guess_anharm, guess_api)}
         pulses = trace5_fdecay.estimate(qubit)
@@ -123,11 +127,12 @@ def create_qua_program(node: QualibrationNode[Parameters, Quam]):
         progs = {"main": job.build(node.machine, qubit)}
         pulses = [job.estimate(qubit)[0]]
     config = node.machine.generate_config()
+    suffix = "" if qubit.name == "Q6" else f"_{qubit.name}"          # the Q6 dry runs document the paper's programs
     for name, prog in progs.items():
-        (out / f"node_dry_run_{name}.py").write_text(generate_qua_script(prog, config))
+        (out / f"node_dry_run_{name}{suffix}.py").write_text(generate_qua_script(prog, config))
     low = sum(pulses) + len(pulses) * common.OVERHEAD_S[0]
     high = sum(pulses) * common.SLOPE_MAX + len(pulses) * common.OVERHEAD_S[1]
-    spent = common.ledger_spent(common.read_ledger(out / "token_ledger.json"))
+    spent = common.ledger_spent(common.read_ledger(common.ledger_file(out, node.machine)))
     node.namespace.update(qubit=qubit, progs=progs, out=out, token=(low, high))
     node.log(f"{exp} on {qubit.name}: {len(progs)} program(s) built; token about {low:.0f}-{high:.0f} s; "
              f"this experiment has spent {spent:.1f} of {node.parameters.token_cap_s} s")
@@ -145,7 +150,8 @@ def execute_qua_program(node: QualibrationNode[Parameters, Quam]):
             raise SystemExit("Not submitted.")
     config = node.machine.generate_config()
     timeout = trace5_fdecay.JOB_TIMEOUT_S if exp == "fdecay" else common.JOB_TIMEOUT_S
-    runner = common.cloud_runner(node.machine, config, out / "token_ledger.json", timeout=timeout, cap=node.parameters.token_cap_s)
+    runner = common.cloud_runner(node.machine, config, common.ledger_file(out, node.machine), timeout=timeout,
+                                 cap=node.parameters.token_cap_s)
     run_dir = out / datetime.datetime.now().strftime("run_%Y%m%d_%H%M%S")
     run_dir.mkdir(parents=True)
     common.snapshot_state(run_dir)
@@ -165,6 +171,7 @@ def load_data(node: QualibrationNode[Parameters, Quam]):
     """Load a saved run folder; the new analysis goes into a subfolder so the original report stays as it was."""
     exp = node.parameters.experiment
     qubit = node.machine.qubits[node.parameters.qubits[0]]
+    profiles.apply(qubit.name)
     if exp == "fdecay":
         hg.prepare(qubit)
     else:

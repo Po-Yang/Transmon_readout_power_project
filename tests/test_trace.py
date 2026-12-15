@@ -19,7 +19,8 @@ import trace3_residual as j3
 import trace4_rivals as j4
 
 B, H = 0.06, 0.90                      # e-like fraction of prepared g and of anything above g
-TRUTH = dict(center_g=0.08, two_chi=-0.39, kappa=0.60, tau=0.45, T1=80.0, n1=20.0, sign=1)
+QUBIT = next((a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--qubit=")), common.DEFAULT_QUBIT)
+TRUTH = dict(center_g=0.08, two_chi=-0.39, kappa=0.60, tau=0.45, T1={"Q6": 80.0, "q2": 51.0}[QUBIT], n1=20.0, sign=1)
 
 
 def tmp():
@@ -139,7 +140,7 @@ def fake_rivals(kind, seed=0):
 def main():
     before = common.fingerprint()
     from qm import generate_qua_script
-    machine, qubit = common.load_machine("Q6")
+    machine, qubit = common.load_machine(QUBIT)
     print(f"power limit: x{tc.amp_top(qubit)} = {tc.peak_dbm(qubit, tc.amp_top(qubit)):.2f} dBm")
 
     print("job 1, calibrations")
@@ -147,11 +148,11 @@ def main():
     r1 = j1.analyse(d, qubit, tmp())
     u, st = r1["used"], r1["stark"]
     print(f"  {r1['code']}: kappa {u['kappa']:.3f} (0.600), 2chi {u['two_chi']:+.3f} (-0.390), centre g {u['center_g']:+.3f} (+0.080), "
-          f"T1 {r1['T1']['T']:.0f} us (80), n_g(x1) {st.get('n_g_x1', float('nan')):.1f} +- {st.get('n_g_x1_rel_err', 0) * 100:.0f}% (20), "
+          f"T1 {r1['T1']['T']:.0f} us ({TRUTH['T1']:.0f}), n_g(x1) {st.get('n_g_x1', float('nan')):.1f} +- {st.get('n_g_x1_rel_err', 0) * 100:.0f}% (20), "
           f"n_crit {r1.get('n_crit', float('nan')):.0f}, g {r1.get('g_mhz', float('nan')):.1f} MHz")
     assert r1["code"] == "CALIBRATED", r1["message"]
     assert abs(u["kappa"] - 0.6) < 0.03 and abs(u["two_chi"] + 0.39) < 0.03 and abs(u["center_g"] - 0.08) < 0.03
-    assert abs(r1["T1"]["T"] - 80) < 20
+    assert abs(r1["T1"]["T"] - TRUTH["T1"]) < 0.25 * TRUTH["T1"]
     assert abs(np.log(st["n_g_x1"] / 20)) < 0.3, st["n_g_x1"]
     print(f"  SNR vs amplitude {np.round(r1['snr_vs_power']['snr'], 1).tolist()}, fidelity {np.round(r1['snr_vs_power']['fidelity'], 2).tolist()}")
     r1["_path"] = "fake"
@@ -173,8 +174,8 @@ def main():
     r2 = j2.analyse(fake_thresholds(qubit, eps1), qubit, tmp())
     fx, fr = r2["fit_kappa_fixed"], r2["fit_kappa_free"]
     print(f"  {r2['code']}: {r2['message']}")
-    print(f"  T1 in job 2: {r2['T1']['T']:.0f} +- {r2['T1']['err']:.0f} us (80)")
-    assert abs(r2["T1"]["T"] - 80) < 3 * r2["T1"]["err"] + 5
+    print(f"  T1 in job 2: {r2['T1']['T']:.0f} +- {r2['T1']['err']:.0f} us ({TRUTH['T1']:.0f})")
+    assert abs(r2["T1"]["T"] - TRUTH["T1"]) < 3 * r2["T1"]["err"] + 5
     print(f"  centre shift {r2['center_shift_mhz']:+.3f} MHz (+0.100), free kappa {fr['kappa']:.2f} (0.60), n_th {r2['n_threshold_geomean']:.0f} "
           f"(crossing at 0.25 rise is n = {40 * 0.348 ** (1 / 3):.0f}), margin {r2['margin_db_at_readout']:.1f} dB")
     assert r2["code"] == "MEASURED" and abs(r2["center_shift_mhz"] - 0.1) < 0.05 and abs(fr["kappa"] - 0.6) < 0.12
@@ -218,8 +219,8 @@ def main():
     rs = j4.analyse(fake_rivals("shift"), qubit, tmp())
     print(f"  changed-resonator truth: {[e['preferred'] for e in rs['after'].values()]}")
     assert all(e["preferred"] == "changed resonator" for e in list(rs["after"].values())[:2])
-    print(f"  expected p above e from job 3: {rp['expected_p_above_e_from_trace3']}; T1 {rp['T1']['T']:.0f} +- {rp['T1']['err']:.0f} us (80)")
-    assert abs(rp["T1"]["T"] - 80) < 3 * rp["T1"]["err"] + 5
+    print(f"  expected p above e from job 3: {rp['expected_p_above_e_from_trace3']}; T1 {rp['T1']['T']:.0f} +- {rp['T1']['err']:.0f} us ({TRUTH['T1']:.0f})")
+    assert abs(rp["T1"]["T"] - TRUTH["T1"]) < 3 * rp["T1"]["err"] + 5
 
     tc.latest_report = real_latest
     assert common.fingerprint() == before, "state or wiring changed"

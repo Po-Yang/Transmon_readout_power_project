@@ -151,7 +151,8 @@ def analyse(data, qubit, out_dir):
     report = dict(qubit=qubit.name, theta=theta, threshold=float(thr), ref_e_like=p_ref, contrast=contrast,
                   readout_amplitude=float(qubit.resonator.operations["readout"].amplitude), amp_top=tc.amp_top(qubit),
                   f_q_mhz=float(qubit.f_01 * 1e-6), f_r_mhz=float(qubit.resonator.RF_frequency * 1e-6),
-                  readout_length_ns=int(qubit.resonator.operations["readout"].length))
+                  readout_length_ns=int(qubit.resonator.operations["readout"].length),
+                  strong_length_ns=common.STRONG_NS)
 
     # B: spectroscopy
     z = np.reshape(data["spec_I"], (len(SPEC_OFFSETS_MHZ), 2)) + 1j * np.reshape(data["spec_Q"], (len(SPEC_OFFSETS_MHZ), 2))
@@ -177,7 +178,7 @@ def analyse(data, qubit, out_dir):
     ratio = c / c[0]
     ratio_err = np.sqrt(sig ** 2 + (np.abs(ratio) * sig[0]) ** 2) / abs(c[0])
     ring_us = tc.RING_DOWN_NS * 1e-3
-    drive_us = report["readout_length_ns"] * 1e-3
+    drive_us = report["strong_length_ns"] * 1e-3          # the Stark drive is the strong pulse, not the readout
     stark = dict(amps=list(STARK_AMPS), visibility=np.abs(ratio).tolist(), phase=np.angle(ratio).tolist(), ratio_err=ratio_err.tolist(),
                  ramsey_contrast_a0=float(2 * abs(c[0])))
     if usable and stark["ramsey_contrast_a0"] > 0.2:

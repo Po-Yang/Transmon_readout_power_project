@@ -7,6 +7,9 @@ socket.socket.connect = lambda *a: (_ for _ in ()).throw(AssertionError("network
 import common
 import trace5_fdecay as t5
 import h_gef_blobs as hg
+import profiles
+
+QUBIT = next((a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--qubit=")), common.DEFAULT_QUBIT)
 
 
 def fake(T1=80.0, G_T1=2.0, beta=1.0, hf=0.90, b=0.04, h=0.94, pf0=0.95, pe0=0.03, seed=0):
@@ -30,10 +33,13 @@ def fake(T1=80.0, G_T1=2.0, beta=1.0, hf=0.90, b=0.04, h=0.94, pf0=0.95, pe0=0.0
 def main():
     before = common.fingerprint()
     from qm import generate_qua_script
-    machine, qubit = hg.load()
+    machine, qubit = hg.load(QUBIT)
     config = machine.generate_config()
-    for name, prog in (("spec", hg.spec_program(machine, qubit)), ("rabi", hg.rabi_program(machine, qubit, 298.0)),
-                       ("decay", t5.decay_program(machine, qubit, 298.0, 0.85))):
+    anharm, a_pi = profiles.ef_guess(QUBIT)
+    print(f"{QUBIT}: XY LO {hg.XY_LO_HZ / 1e9:.1f} GHz, g-e IF {qubit.xy.intermediate_frequency / 1e6:+.0f} MHz, e-f IF "
+          f"{hg.ef_if(qubit, hg.ANHARM_MHZ[0]) / 1e6:+.0f} to {hg.ef_if(qubit, hg.ANHARM_MHZ[-1]) / 1e6:+.0f} MHz over the scan")
+    for name, prog in (("spec", hg.spec_program(machine, qubit)), ("rabi", hg.rabi_program(machine, qubit, anharm)),
+                       ("decay", t5.decay_program(machine, qubit, anharm, a_pi))):
         print(f"  {name}: built, {len(generate_qua_script(prog, config).splitlines())} lines")
     pulses = t5.estimate(qubit)
     high = sum(pulses) * common.SLOPE_MAX + 3 * common.OVERHEAD_S[1]

@@ -57,4 +57,9 @@ git clone https://github.com/Po-Yang/Transmon_readout_power_project.git final_pr
 
 `--experiment` is one of `calib`, `stark`, `thresholds`, `residual`, `rivals`, `fdecay`, and `review` (the peer-review
 checks); run `calib` first.
+
+The paper's data are from Q6 on Qolab Start. From 2026-12-15 the default qubit is `q2` on a temporary testbed
+(`--qubit q2`); `experiments/profiles.py` holds its grids (power limit only 9.4 dB above its readout, T1 about 51 µs,
+anharmonicity unknown). With `--qubit Q6` the scripts read the saved Qolab Start state, for offline checks only. Every
+strong pulse is 2 µs long on both qubits. Tests take `--qubit=Q6` or `--qubit=q2`.
 [`node/README.md`](node/README.md) covers reanalysis of saved runs and the QUAlibrate interface.

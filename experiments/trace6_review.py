@@ -290,6 +290,7 @@ def analyse(data, qubit, out_dir, n_boot=300, seed=763):
                   # the state after the thermal cycle, to compare with 12-02 (readout -36.7 dBm, 2 us; f_r 6403.1, f_q 5095.8 MHz)
                   state=dict(readout_dbm=float(tc.peak_dbm(qubit, 1.0)),
                              readout_ns=int(qubit.resonator.operations["readout"].length),
+                             strong_ns=common.STRONG_NS,
                              f_r_mhz=float(qubit.resonator.RF_frequency * 1e-6), f_q_mhz=float(qubit.f_01 * 1e-6)))
     if span < 0.5:
         report.update(code="STOP_CONTROL", message="prepared g and e are not separated: check the qubit")

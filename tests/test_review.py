@@ -25,7 +25,8 @@ import trace_common as tc
 import trace6_review as j6
 
 B, H = 0.04, 0.95                       # e-like fraction of prepared g and of anything above g (12-02: 0.043, 0.953)
-T1 = 91.0                               # 12-02 residual job
+QUBIT = next((a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--qubit=")), common.DEFAULT_QUBIT)
+T1 = {"Q6": 91.0, "q2": 51.0}[QUBIT]    # Q6: 12-02 residual job; q2: state value on 2026-12-15 (same x, j, fraction)
 TRUTH = {"fast": (4, 2.10, 0.90), "bypass": (4, 0.85, 0.97), "upper": (2, 0.42, 0.84), "upper3": (3, 0.57, 0.83),
          "ladder": (4, 1.0, 0.86)}          # starting level, x, excited fraction
 EXPECT = {"fast": "FAST_E", "bypass": "BYPASS", "upper": "SLOW_UPPER", "upper3": "SLOW_UPPER3"}
@@ -95,7 +96,7 @@ def fake(qubit, kind, seed=0, T1_end=T1):
 def main():
     before = common.fingerprint()
     from qm import generate_qua_script
-    machine, qubit = common.load_machine("Q6")
+    machine, qubit = common.load_machine(QUBIT)
     top = tc.amp_top(qubit)
     prog = j6.build(machine, qubit)
     lines = len(generate_qua_script(prog, machine.generate_config()).splitlines())
@@ -118,12 +119,12 @@ def main():
     assert abs(sp["center_mhz"] - 0.09) < 0.03 and abs(sp["kappa_mhz"] - 0.6) < 0.1
     print(f"  T1: {r['T1']['verdict']} ({r['T1']['used']}), {r['T1']['T']:.0f} +- {r['T1']['err']:.0f} us")
     assert r["T1"]["verdict"] == "T1_STABLE"
-    rd = j6.analyse(fake(qubit, "bypass", seed=5, T1_end=55.0), qubit, tmp(), n_boot=20)
-    print(f"  drift truth (T1 91 before, 55 after the pulses; bypass): {rd['T1']['verdict']}, used {rd['T1']['used']} "
+    rd = j6.analyse(fake(qubit, "bypass", seed=5, T1_end=0.6 * T1), qubit, tmp(), n_boot=20)
+    print(f"  drift truth (T1 {T1:.0f} before, {0.6 * T1:.0f} after the pulses; bypass): {rd['T1']['verdict']}, used {rd['T1']['used']} "
           f"{rd['T1']['T']:.0f} us; r {rd['swap']['r']:.2f}, {rd['swap']['verdict']}")
     assert rd["T1"]["verdict"] == "T1_DRIFT" and rd["T1"]["used"] == "end"
 
-    N = int(sys.argv[1]) if len(sys.argv) > 1 else 20
+    N = next((int(a) for a in sys.argv[1:] if a.isdigit()), 20)
     tally = {}
     for kind in TRUTH:
         verdicts, deficits, paths, rs = [], [], [], []

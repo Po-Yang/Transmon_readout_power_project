@@ -22,20 +22,44 @@ SLOPE_MAX = 1.16                 # largest measured/computed time ratio in the T
 DEPLETION_NS = 3000
 BASE_OP = "readout_hi"
 BASE_SCALE = 4.5
+STRONG_NS = 2000                 # length of every strong resonator pulse; Q6's readout was this long, q2's is 8 us
+DEFAULT_QUBIT = "q2"             # on the temporary testbed (q1-q3) from 2026-12-15; the paper's Q6 was on Qolab Start
 
 
-def load_machine(qubit_name="Q6", state_dir=STATE_DIR):
+def backend(machine):
+    return machine.network["qmm_settings"]["backend"]
+
+
+def is_qolab(machine):
+    return str(backend(machine)).startswith("qolab")
+
+
+Q6_STATE_DIR = ROOT.parent / "quam_state_backup_Q6_20261202"   # Qolab Start state, kept outside the repository
+
+
+def load_machine(qubit_name=DEFAULT_QUBIT, state_dir=None):
+    """The live state, or the saved Qolab Start state for Q6 (offline checks and reanalysis only)."""
     from quam_config import Quam
+    import profiles
+    if state_dir is None:
+        state_dir = Q6_STATE_DIR if qubit_name == "Q6" else STATE_DIR
     machine = Quam.load(str(state_dir))
-    assert machine.network["qmm_settings"]["backend"] == "qolab", machine.network["qmm_settings"]
-    return machine, machine.qubits[qubit_name]
+    assert is_qolab(machine), "not a Qolab backend"
+    qubit = machine.qubits[qubit_name]
+    profiles.apply(qubit_name)
+    return machine, qubit
+
+
+def ledger_file(out_dir, machine):
+    """One token ledger per job and device: Qolab Start keeps the old name, the testbed (new token) has its own."""
+    return pathlib.Path(out_dir) / ("token_ledger.json" if backend(machine) == "qolab" else "token_ledger_testbed.json")
 
 
 def add_readout_hi(qubit):
     from quam.components.pulses import SquareReadoutPulse
     ro = qubit.resonator.operations["readout"]
     qubit.resonator.operations[BASE_OP] = SquareReadoutPulse(
-        length=ro.length, amplitude=ro.amplitude * BASE_SCALE, digital_marker=ro.digital_marker,
+        length=STRONG_NS, amplitude=ro.amplitude * BASE_SCALE, digital_marker=ro.digital_marker,
         integration_weights_angle=ro.integration_weights_angle)
 
 
@@ -44,11 +68,17 @@ def fingerprint(state_dir=STATE_DIR):
             for f in ("state.json", "wiring.json")}
 
 
+NETWORK_KEEP = ("port", "cloud", "qmm_class", "use_custom_qmm")   # every other network entry is a connection detail
+
+
 def snapshot_state(run_dir, state_dir=STATE_DIR):
-    """Keep the exact state and wiring each run used, so the analysis can be reproduced after the state changes."""
+    """Keep the state and wiring each run used, so the analysis can be reproduced after the state changes.
+    The wiring is saved without its connection details (host, cluster, IPs, backend names)."""
     import shutil
-    for f in ("state.json", "wiring.json"):
-        shutil.copy2(pathlib.Path(state_dir) / f, pathlib.Path(run_dir) / f"used_{f}")
+    shutil.copy2(pathlib.Path(state_dir) / "state.json", pathlib.Path(run_dir) / "used_state.json")
+    wiring = json.loads((pathlib.Path(state_dir) / "wiring.json").read_text())
+    wiring["network"] = {k: (v if k in NETWORK_KEEP else "<redacted>") for k, v in wiring.get("network", {}).items()}
+    (pathlib.Path(run_dir) / "used_wiring.json").write_text(json.dumps(wiring, indent=4))
 
 
 def read_ledger(path):
@@ -131,7 +161,7 @@ def run_cli(name, build, estimate, analyse, description=""):
     analyse(data, qubit, out_dir) -> report with 'code' and 'message'."""
     ap = argparse.ArgumentParser(description=description)
     ap.add_argument("--execute", action="store_true", help="submit to the machine and spend the shared token")
-    ap.add_argument("--qubit", default="Q6")
+    ap.add_argument("--qubit", default=DEFAULT_QUBIT)
     args = ap.parse_args()
     before = fingerprint()
     machine, qubit = load_machine(args.qubit)
@@ -142,7 +172,7 @@ def run_cli(name, build, estimate, analyse, description=""):
     from qm import generate_qua_script
     (out / "dry_run.py").write_text(generate_qua_script(prog, config))
     nominal, upper = estimate(qubit)
-    ledger = out / "token_ledger.json"
+    ledger = ledger_file(out, machine)
     low, high = nominal + OVERHEAD_S[0], upper + OVERHEAD_S[1]
     print(f"\n{name}: qubit {args.qubit}, program built and serialized")
     print(f"TOKEN  pulses {nominal:.2f}-{upper:.2f} s, total {low:.1f}-{high:.1f} s, "

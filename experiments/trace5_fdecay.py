@@ -256,24 +256,27 @@ def main():
     ap.add_argument("--execute", action="store_true", help="submit to the machine and spend the shared token")
     ap.add_argument("--anharm-mhz", type=float, default=None, help="skip job 1 with this value")
     ap.add_argument("--a-pi", type=float, default=None, help="skip job 2 with this amplitude scale")
+    ap.add_argument("--qubit", default=common.DEFAULT_QUBIT)
     args = ap.parse_args()
     before = common.fingerprint()
-    machine, qubit = hg.load()
+    machine, qubit = hg.load(args.qubit)
     from qm import generate_qua_script
     config = machine.generate_config()
     out = common.OUT / "trace5_fdecay"
     out.mkdir(parents=True, exist_ok=True)
-    guess = args.anharm_mhz or 298.0
+    import profiles
+    g_anharm, g_api = profiles.ef_guess(qubit.name)
+    guess = args.anharm_mhz or g_anharm
     for name, prog in (("spec", hg.spec_program(machine, qubit)), ("rabi", hg.rabi_program(machine, qubit, guess)),
-                       ("decay", decay_program(machine, qubit, guess, args.a_pi or 0.85))):
+                       ("decay", decay_program(machine, qubit, guess, args.a_pi or g_api))):
         (out / f"dry_run_{name}.py").write_text(generate_qua_script(prog, config))
     pulses = estimate(qubit)
     n_jobs = 3 - bool(args.anharm_mhz) - bool(args.a_pi)
     used = pulses[3 - n_jobs:]
     low, high = sum(used) + n_jobs * common.OVERHEAD_S[0], sum(used) * common.SLOPE_MAX + n_jobs * common.OVERHEAD_S[1]
     assert all(p * common.SLOPE_MAX + common.OVERHEAD_S[1] < JOB_TIMEOUT_S for p in used), used
-    ledger = out / "token_ledger.json"
-    print(f"\ntrace5_fdecay: Q6, XY LO {hg.XY_LO_HZ / 1e9:.1f} GHz in this job, IF {qubit.xy.intermediate_frequency / 1e6:.1f} MHz, "
+    ledger = common.ledger_file(out, machine)
+    print(f"\ntrace5_fdecay: {qubit.name}, XY LO {hg.XY_LO_HZ / 1e9:.1f} GHz in this job, IF {qubit.xy.intermediate_frequency / 1e6:.1f} MHz, "
           f"e-f IF {hg.ef_if(qubit, hg.ANHARM_MHZ[0]) / 1e6:.0f} to {hg.ef_if(qubit, hg.ANHARM_MHZ[-1]) / 1e6:.0f} MHz")
     print(f"TOKEN  {n_jobs} jobs, pulses {[round(p, 1) for p in used]} s, total {low:.1f}-{high:.1f} s, cap {TOKEN_CAP_S} s, "
           f"spent on this test {common.ledger_spent(common.read_ledger(ledger)):.1f} s")
