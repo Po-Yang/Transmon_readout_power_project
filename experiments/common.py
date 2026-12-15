@@ -19,6 +19,12 @@ TOKEN_CAP_S = 60                 # per test, over all attempts
 JOB_TIMEOUT_S = 30               # sent with the job; the client raises when the server reports it
 OVERHEAD_S = (3.5, 7.8)          # measured on the 2026-11-03 Q6 job; largest wall clock minus pulses in 9 older runs
 SLOPE_MAX = 1.16                 # largest measured/computed time ratio in the T1 runs
+# Temporary testbed (from 2026-12-15): 10 min of executing time per person. Its speed is not known yet: the first
+# review job (17.6 s of pulses computed) was still running when its 30 s timeout ended it.
+TESTBED_QUOTA_S = 600
+TESTBED_RESERVE_S = 60           # plan nothing past 540 s
+TESTBED_TIMEOUT_S = 90           # per job; a job is charged only for the time it executes
+TESTBED_CAP_S = 200              # per experiment, over all attempts
 DEPLETION_NS = 3000
 BASE_OP = "readout_hi"
 BASE_SCALE = 4.5
@@ -48,6 +54,15 @@ def load_machine(qubit_name=DEFAULT_QUBIT, state_dir=None):
     qubit = machine.qubits[qubit_name]
     profiles.apply(qubit_name)
     return machine, qubit
+
+
+def is_testbed(machine):
+    return backend(machine) != "qolab"
+
+
+def limits(machine, timeout, cap):
+    """(job timeout, cap per experiment): the testbed's own, or the ones given for Qolab Start."""
+    return (TESTBED_TIMEOUT_S, TESTBED_CAP_S) if is_testbed(machine) else (timeout, cap)
 
 
 def ledger_file(out_dir, machine):
@@ -86,8 +101,17 @@ def read_ledger(path):
 
 
 def ledger_spent(entries):
-    # an attempt with no recorded wall time counts at its full timeout
-    return sum(e["wall_s"] if e["wall_s"] is not None else e["timeout_s"] for e in entries)
+    """Executing time when the client reported it (+1 s for its 1 s polling); otherwise the wall time, which includes
+    the queue; an attempt with neither counts at its full timeout."""
+    def one(e):
+        if e.get("exec_s") is not None:
+            return e["exec_s"] + 1
+        return e["wall_s"] if e["wall_s"] is not None else e["timeout_s"]
+    return sum(one(e) for e in entries)
+
+
+def testbed_spent():
+    return sum(ledger_spent(read_ledger(p)) for p in OUT.glob("*/token_ledger_testbed.json"))
 
 
 def _values(x):
@@ -100,15 +124,30 @@ def cloud_runner(machine, config, ledger_path, timeout=JOB_TIMEOUT_S, cap=TOKEN_
     from qualang_tools.multi_user import qm_session
 
     def run(prog):
+        import rich.console
         entries = read_ledger(ledger_path)
         spent = ledger_spent(entries)
         if spent + timeout > cap:
             raise RuntimeError(f"refused: {spent:.1f} s spent + {timeout} s timeout > {cap} s cap")
-        entry = dict(start=datetime.datetime.now().isoformat(), timeout_s=timeout, wall_s=None, ok=False)
+        if ledger_path.name == "token_ledger_testbed.json":
+            total = testbed_spent()
+            if total + timeout > TESTBED_QUOTA_S - TESTBED_RESERVE_S:
+                raise RuntimeError(f"refused: {total:.1f} s spent on the testbed + {timeout} s timeout > "
+                                   f"{TESTBED_QUOTA_S - TESTBED_RESERVE_S} s")
+        entry = dict(start=datetime.datetime.now().isoformat(), timeout_s=timeout, wall_s=None, exec_s=None, ok=False)
         entries.append(entry)
         ledger_path.parent.mkdir(parents=True, exist_ok=True)
         ledger_path.write_text(json.dumps(entries, indent=1))
         t0 = time.time()
+        marks, log = {}, rich.console.Console.log
+
+        def marked(console, *objects, **kw):          # the client logs when the task starts and stops executing
+            text = " ".join(map(str, objects))
+            for key, word in (("start", "Execution started"), ("end", "Execution finished")):
+                if word in text:
+                    marks[key] = time.time()
+            return log(console, *objects, **kw)
+        rich.console.Console.log = marked
         try:
             qmm = machine.connect()
             with qm_session(qmm, config, timeout=120) as qm:
@@ -119,7 +158,10 @@ def cloud_runner(machine, config, ledger_path, timeout=JOB_TIMEOUT_S, cap=TOKEN_
             entry["ok"] = True
             return data
         finally:
+            rich.console.Console.log = log
             entry["wall_s"] = time.time() - t0      # includes connecting and queueing, so it overstates the token
+            if "start" in marks and "end" in marks:
+                entry["exec_s"] = marks["end"] - marks["start"]
             ledger_path.write_text(json.dumps(entries, indent=1))
     return run
 
@@ -173,17 +215,18 @@ def run_cli(name, build, estimate, analyse, description=""):
     (out / "dry_run.py").write_text(generate_qua_script(prog, config))
     nominal, upper = estimate(qubit)
     ledger = ledger_file(out, machine)
+    timeout, cap = limits(machine, JOB_TIMEOUT_S, TOKEN_CAP_S)
     low, high = nominal + OVERHEAD_S[0], upper + OVERHEAD_S[1]
     print(f"\n{name}: qubit {args.qubit}, program built and serialized")
     print(f"TOKEN  pulses {nominal:.2f}-{upper:.2f} s, total {low:.1f}-{high:.1f} s, "
-          f"cap {TOKEN_CAP_S} s, spent on this test {ledger_spent(read_ledger(ledger)):.1f} s")
-    assert high < JOB_TIMEOUT_S, (high, JOB_TIMEOUT_S)
+          f"cap {cap} s, spent on this test {ledger_spent(read_ledger(ledger)):.1f} s")
+    assert high < timeout, (high, timeout)
     if args.execute:
-        print(f"\nThis spends the shared token: about {low:.0f}-{high:.0f} s, never past {TOKEN_CAP_S} s on this test.")
+        print(f"\nThis spends the shared token: about {low:.0f}-{high:.0f} s, at most {timeout} s, never past {cap} s on this test.")
         if input("Type RUN to submit: ").strip() != "RUN":
             print("Not submitted.")
             return
-        data = cloud_runner(machine, config, ledger)(prog)
+        data = cloud_runner(machine, config, ledger, timeout=timeout, cap=cap)(prog)
         run_dir = out / datetime.datetime.now().strftime("run_%Y%m%d_%H%M%S")
         run_dir.mkdir(parents=True)
         snapshot_state(run_dir)

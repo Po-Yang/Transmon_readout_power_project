@@ -369,7 +369,7 @@ def main():
         run_dir = out / datetime.datetime.now().strftime("run_%Y%m%d_%H%M%S")
         run_dir.mkdir(parents=True)
         common.snapshot_state(run_dir)
-        runner = common.cloud_runner(machine, config, ledger, timeout=JOB_TIMEOUT_S, cap=TOKEN_CAP_S)
+        runner = common.cloud_runner(machine, config, ledger, *common.limits(machine, JOB_TIMEOUT_S, TOKEN_CAP_S))
         report = run_all(machine, qubit, runner, run_dir, args.anharm_mhz, args.a_pi)
         (run_dir / "report.json").write_text(json.dumps(report, indent=1))
         print(json.dumps({k: v for k, v in report.items() if k not in ("centers", "classified_as_g_e_f") and not isinstance(v, list)}, indent=1, default=str)[:3000])

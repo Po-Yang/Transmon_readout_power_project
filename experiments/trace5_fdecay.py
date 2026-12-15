@@ -274,7 +274,8 @@ def main():
     n_jobs = 3 - bool(args.anharm_mhz) - bool(args.a_pi)
     used = pulses[3 - n_jobs:]
     low, high = sum(used) + n_jobs * common.OVERHEAD_S[0], sum(used) * common.SLOPE_MAX + n_jobs * common.OVERHEAD_S[1]
-    assert all(p * common.SLOPE_MAX + common.OVERHEAD_S[1] < JOB_TIMEOUT_S for p in used), used
+    assert all(p * common.SLOPE_MAX + common.OVERHEAD_S[1] < common.limits(machine, JOB_TIMEOUT_S, TOKEN_CAP_S)[0]
+               for p in used), used
     ledger = common.ledger_file(out, machine)
     print(f"\ntrace5_fdecay: {qubit.name}, XY LO {hg.XY_LO_HZ / 1e9:.1f} GHz in this job, IF {qubit.xy.intermediate_frequency / 1e6:.1f} MHz, "
           f"e-f IF {hg.ef_if(qubit, hg.ANHARM_MHZ[0]) / 1e6:.0f} to {hg.ef_if(qubit, hg.ANHARM_MHZ[-1]) / 1e6:.0f} MHz")
@@ -288,7 +289,7 @@ def main():
         run_dir = out / datetime.datetime.now().strftime("run_%Y%m%d_%H%M%S")
         run_dir.mkdir(parents=True)
         common.snapshot_state(run_dir)
-        runner = common.cloud_runner(machine, config, ledger, timeout=JOB_TIMEOUT_S, cap=TOKEN_CAP_S)
+        runner = common.cloud_runner(machine, config, ledger, *common.limits(machine, JOB_TIMEOUT_S, TOKEN_CAP_S))
         report = run_all(machine, qubit, runner, run_dir, args.anharm_mhz, args.a_pi)
         (run_dir / "report.json").write_text(json.dumps(report, indent=1, default=float))
         print(json.dumps({k: v for k, v in report.items() if not isinstance(v, (list, dict))}, indent=1, default=str))

@@ -133,9 +133,10 @@ def create_qua_program(node: QualibrationNode[Parameters, Quam]):
     low = sum(pulses) + len(pulses) * common.OVERHEAD_S[0]
     high = sum(pulses) * common.SLOPE_MAX + len(pulses) * common.OVERHEAD_S[1]
     spent = common.ledger_spent(common.read_ledger(common.ledger_file(out, node.machine)))
+    cap = common.limits(node.machine, common.JOB_TIMEOUT_S, node.parameters.token_cap_s)[1]
     node.namespace.update(qubit=qubit, progs=progs, out=out, token=(low, high))
     node.log(f"{exp} on {qubit.name}: {len(progs)} program(s) built; token about {low:.0f}-{high:.0f} s; "
-             f"this experiment has spent {spent:.1f} of {node.parameters.token_cap_s} s")
+             f"this experiment has spent {spent:.1f} of {cap} s")
 
 
 # %% {Execute}
@@ -145,13 +146,16 @@ def execute_qua_program(node: QualibrationNode[Parameters, Quam]):
     exp, qubit, out = node.parameters.experiment, node.namespace["qubit"], node.namespace["out"]
     if node.namespace.get("confirm_on_terminal"):
         low, high = node.namespace["token"]
-        print(f"\nThis spends the shared token: about {low:.0f}-{high:.0f} s.")
+        timeout = common.limits(node.machine, common.JOB_TIMEOUT_S, node.parameters.token_cap_s)[0]
+        print(f"\nThis spends the shared token: about {low:.0f}-{high:.0f} s, at most {timeout} s per job.")
+        if common.is_testbed(node.machine):
+            print(f"Testbed: speed not yet measured; {common.testbed_spent():.0f} of {common.TESTBED_QUOTA_S} s spent so far.")
         if input("Type RUN to submit: ").strip() != "RUN":
             raise SystemExit("Not submitted.")
     config = node.machine.generate_config()
     timeout = trace5_fdecay.JOB_TIMEOUT_S if exp == "fdecay" else common.JOB_TIMEOUT_S
-    runner = common.cloud_runner(node.machine, config, common.ledger_file(out, node.machine), timeout=timeout,
-                                 cap=node.parameters.token_cap_s)
+    timeout, cap = common.limits(node.machine, timeout, node.parameters.token_cap_s)
+    runner = common.cloud_runner(node.machine, config, common.ledger_file(out, node.machine), timeout=timeout, cap=cap)
     run_dir = out / datetime.datetime.now().strftime("run_%Y%m%d_%H%M%S")
     run_dir.mkdir(parents=True)
     common.snapshot_state(run_dir)

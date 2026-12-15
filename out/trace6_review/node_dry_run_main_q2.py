@@ -1,5 +1,5 @@
 
-# Single QUA script generated at 2026-12-15 14:23:57.746706
+# Single QUA script generated at 2026-12-15 14:37:38.724754
 # QUA library version: 1.4.1
 
 
@@ -41,35 +41,35 @@ with program() as prog:
     set_dc_offset('q2.z', 'single', -1.55)
     set_dc_offset('q3.z', 'single', -0.715)
     wait(20, 'q2.z')
-    align('q2.xy', 'q2.z', 'q2.resonator')
+    align('q2.xy', 'q2.resonator', 'q2.z')
     align()
     with for_each_((v12,v2,v3,v4,v5,v6,v7,v8,v9,v10,v11),(a1,a2,a3,a4,a5,a6,a7,a8,a9,a10,a11)):
         with for_(v1,0,(v1<v8),(v1+1)):
             save(v1, r1)
             wait(v9, 'q2.xy', 'q2.resonator')
-            align('q2.xy', 'q2.z', 'q2.resonator')
+            align('q2.xy', 'q2.resonator', 'q2.z')
             with if_((v7==1)):
                 play('x180', 'q2.xy')
-            align('q2.xy', 'q2.z', 'q2.resonator')
+            align('q2.xy', 'q2.resonator', 'q2.z')
             with if_((v2==1)):
                 measure('readout_hi', 'q2.resonator', dual_demod.full("iw1", "iw2", v13), dual_demod.full("iw3", "iw1", v14), amplitude_scale=v12)
             wait(v3, 'q2.resonator')
-            align('q2.xy', 'q2.z', 'q2.resonator')
+            align('q2.xy', 'q2.resonator', 'q2.z')
             with if_((v4==1)):
                 play('x180', 'q2.xy')
-            align('q2.xy', 'q2.z', 'q2.resonator')
+            align('q2.xy', 'q2.resonator', 'q2.z')
             wait(v5, 'q2.resonator')
-            align('q2.xy', 'q2.z', 'q2.resonator')
+            align('q2.xy', 'q2.resonator', 'q2.z')
             with if_((v6==1)):
                 play('x180', 'q2.xy')
-            align('q2.xy', 'q2.z', 'q2.resonator')
+            align('q2.xy', 'q2.resonator', 'q2.z')
             update_frequency('q2.resonator', v10, 'Hz', False)
             measure('readout', 'q2.resonator', dual_demod.full("iw1", "iw2", v15), dual_demod.full("iw3", "iw1", v16), amplitude_scale=v11)
             update_frequency('q2.resonator', -243184553, 'Hz', False)
             save(v15, r2)
             save(v16, r3)
             wait(750, 'q2.resonator')
-            align('q2.xy', 'q2.z', 'q2.resonator')
+            align('q2.xy', 'q2.resonator', 'q2.z')
     with stream_processing():
         r1.save("n")
         r2.buffer(18960).save("I")
