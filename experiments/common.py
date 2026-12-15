@@ -56,6 +56,11 @@ def load_machine(qubit_name=DEFAULT_QUBIT, state_dir=None):
     return machine, qubit
 
 
+def out_root(qubit_name):
+    """Q6 (Qolab Start, the paper) keeps out/; every other qubit has its own folder, e.g. out_q2/."""
+    return OUT if qubit_name == "Q6" else ROOT / f"out_{qubit_name}"
+
+
 def is_testbed(machine):
     return backend(machine) != "qolab"
 
@@ -111,7 +116,7 @@ def ledger_spent(entries):
 
 
 def testbed_spent():
-    return sum(ledger_spent(read_ledger(p)) for p in OUT.glob("*/token_ledger_testbed.json"))
+    return sum(ledger_spent(read_ledger(p)) for p in ROOT.glob("out*/*/token_ledger_testbed.json"))
 
 
 def _values(x):
@@ -209,7 +214,7 @@ def run_cli(name, build, estimate, analyse, description=""):
     machine, qubit = load_machine(args.qubit)
     prog = build(machine, qubit)
     config = machine.generate_config()
-    out = OUT / name
+    out = out_root(args.qubit) / name
     out.mkdir(parents=True, exist_ok=True)
     from qm import generate_qua_script
     (out / "dry_run.py").write_text(generate_qua_script(prog, config))

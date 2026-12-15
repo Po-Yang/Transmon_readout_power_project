@@ -32,7 +32,7 @@ def check_scales(qubit, rels):
 
 def latest_report(name, qubit_name):
     """The newest report of a job for this qubit, or None."""
-    for path in sorted(glob.glob(str(common.OUT / name / "run_*" / "report.json")), reverse=True):
+    for path in sorted(glob.glob(str(common.out_root(qubit_name) / name / "run_*" / "report.json")), reverse=True):
         report = json.loads(pathlib.Path(path).read_text())
         if report.get("qubit") == qubit_name and report.get("code") not in ("STOP_CONTROL",):
             report["_path"] = path

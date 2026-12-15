@@ -36,7 +36,8 @@ pulse leaves behind.
 | `paper/` | the paper, its figures, and the scripts that compute them |
 | `tests/` | offline checks of the analyses |
 | `pretests/` | feasibility tests run before the main experiments |
-| `out/` | raw data of every run (`paper/runs.json` lists the six used in the paper) |
+| `out/` | raw data of every Q6 run on Qolab Start (`paper/runs.json` lists the six used in the paper) |
+| `out_q2/` | q2 on the temporary testbed (from 2026-12-15), same layout; not used in the paper's figures |
 
 ## Usage
 

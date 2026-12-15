@@ -112,7 +112,7 @@ def create_qua_program(node: QualibrationNode[Parameters, Quam]):
     qubit = node.machine.qubits[node.parameters.qubits[0]]
     profiles.apply(qubit.name)
     job = JOBS[exp]
-    out = common.OUT / FOLDERS[exp]
+    out = common.out_root(qubit.name) / FOLDERS[exp]
     out.mkdir(parents=True, exist_ok=True)
     if exp == "fdecay":
         hg.prepare(qubit)
@@ -127,9 +127,8 @@ def create_qua_program(node: QualibrationNode[Parameters, Quam]):
         progs = {"main": job.build(node.machine, qubit)}
         pulses = [job.estimate(qubit)[0]]
     config = node.machine.generate_config()
-    suffix = "" if qubit.name == "Q6" else f"_{qubit.name}"          # the Q6 dry runs document the paper's programs
     for name, prog in progs.items():
-        (out / f"node_dry_run_{name}{suffix}.py").write_text(generate_qua_script(prog, config))
+        (out / f"node_dry_run_{name}.py").write_text(generate_qua_script(prog, config))
     low = sum(pulses) + len(pulses) * common.OVERHEAD_S[0]
     high = sum(pulses) * common.SLOPE_MAX + len(pulses) * common.OVERHEAD_S[1]
     spent = common.ledger_spent(common.read_ledger(common.ledger_file(out, node.machine)))

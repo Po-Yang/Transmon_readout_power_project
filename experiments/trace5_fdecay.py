@@ -262,7 +262,7 @@ def main():
     machine, qubit = hg.load(args.qubit)
     from qm import generate_qua_script
     config = machine.generate_config()
-    out = common.OUT / "trace5_fdecay"
+    out = common.out_root(qubit.name) / "trace5_fdecay"
     out.mkdir(parents=True, exist_ok=True)
     import profiles
     g_anharm, g_api = profiles.ef_guess(qubit.name)

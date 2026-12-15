@@ -349,7 +349,7 @@ def main():
     machine, qubit = load(args.qubit)
     from qm import generate_qua_script
     config = machine.generate_config()
-    out = common.OUT / "h_gef_blobs"
+    out = common.out_root(qubit.name) / "h_gef_blobs"
     out.mkdir(parents=True, exist_ok=True)
     guess = args.anharm_mhz or 250.0
     for name, prog in (("spec", spec_program(machine, qubit)), ("rabi", rabi_program(machine, qubit, guess)), ("blobs", blob_program(machine, qubit, guess, args.a_pi or 0.7))):
