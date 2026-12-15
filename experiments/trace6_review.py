@@ -73,6 +73,7 @@ KINDS = ("fast", "bypass", "upper", "upper3")
 NAMES = {"fast": "FAST_E", "bypass": "BYPASS", "upper": "SLOW_UPPER", "upper3": "SLOW_UPPER3"}
 LOWERS = {"fast": lambda x: x > 1, "bypass": lambda x: x < 1, "upper": lambda x: x < 1, "upper3": lambda x: x < 1}
 CHI2_STEP = 9.0
+SHOT_DIVISOR = 1                                            # > 1: a timing probe with the same program and fewer shots
 
 
 def sweep_db(qubit):
@@ -110,6 +111,8 @@ def rows(qubit):
     out += [("ref_g_end", 0.0, w0, 0, w0, 0, 0, REF_SHOTS // 2, PULSE_RESET_NS, 0.0, 1.0),
             ("ref_e_end", 0.0, w0, 0, w0, 0, 1, REF_SHOTS // 2, PULSE_RESET_NS, 0.0, 1.0)]
     out += [(("t1_end", t), 0.0, t, 0, w0, 0, 1, T1_SHOTS, T1_RESET_NS, 0.0, 1.0) for t in T1_DELAYS_US]
+    if SHOT_DIVISOR > 1:
+        out = [r[:7] + (max(1, r[7] // SHOT_DIVISOR),) + r[8:] for r in out]
     return out
 
 

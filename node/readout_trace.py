@@ -62,6 +62,8 @@ class Parameters(NodeParameters, CommonNodeParameters, QubitsExperimentNodeParam
     """Most seconds this experiment's ledger may spend, over all its runs."""
     reanalyse_run: Optional[str] = None
     """Path to a saved run folder (out/<job>/run_*): rerun the analysis only."""
+    shot_divisor: int = 1
+    """review only: divide every row's shots by this (a timing probe, 30 s timeout, not analysed)."""
     save_to_storage: bool = False
     """Also save the node to the QUAlibrate storage. The run folder in out/ is always written."""
 
@@ -70,7 +72,7 @@ JOBS = {"calib": trace1_calib, "stark": trace1b_stark, "thresholds": trace2_thre
         "rivals": trace4_rivals, "fdecay": trace5_fdecay, "review": trace6_review}
 FOLDERS = {"calib": "trace1_calib", "stark": "trace1b_stark", "thresholds": "trace2_thresholds", "residual": "trace3_residual",
            "rivals": "trace4_rivals", "fdecay": "trace5_fdecay", "review": "trace6_review"}
-GOOD = {"CALIBRATED", "MEASURED"}
+GOOD = {"CALIBRATED", "MEASURED", "PROBE"}
 
 node = QualibrationNode[Parameters, Quam](
     name="readout_trace",
@@ -91,7 +93,9 @@ def custom_param(node: QualibrationNode[Parameters, Quam]):
     ap.add_argument("--reanalyse")
     ap.add_argument("--anharm-mhz", type=float)
     ap.add_argument("--a-pi", type=float)
+    ap.add_argument("--shot-divisor", type=int, default=1)
     args, _ = ap.parse_known_args()
+    node.parameters.shot_divisor = args.shot_divisor
     if args.experiment:
         node.parameters.experiment = args.experiment
     if args.qubit:
@@ -111,6 +115,7 @@ def create_qua_program(node: QualibrationNode[Parameters, Quam]):
     assert common.is_qolab(node.machine), "not a Qolab backend"
     qubit = node.machine.qubits[node.parameters.qubits[0]]
     profiles.apply(qubit.name)
+    trace6_review.SHOT_DIVISOR = node.parameters.shot_divisor
     job = JOBS[exp]
     out = common.out_root(qubit.name) / FOLDERS[exp]
     out.mkdir(parents=True, exist_ok=True)
@@ -154,6 +159,8 @@ def execute_qua_program(node: QualibrationNode[Parameters, Quam]):
     config = node.machine.generate_config()
     timeout = trace5_fdecay.JOB_TIMEOUT_S if exp == "fdecay" else common.JOB_TIMEOUT_S
     timeout, cap = common.limits(node.machine, timeout, node.parameters.token_cap_s)
+    if node.parameters.shot_divisor > 1:
+        timeout = 30
     runner = common.cloud_runner(node.machine, config, common.ledger_file(out, node.machine), timeout=timeout, cap=cap)
     run_dir = out / datetime.datetime.now().strftime("run_%Y%m%d_%H%M%S")
     run_dir.mkdir(parents=True)
@@ -202,6 +209,13 @@ def analyse_data(node: QualibrationNode[Parameters, Quam]):
             report = dict(code="FRIDGE_WARM", qubit=qubit.name, fridge=fridge, message=f"mixing chamber at {mxc:.3g} K: not analysed")
         elif exp == "fdecay":
             report = trace5_fdecay.analyse_decay(data["I"], data["Q"], run_dir)
+        elif node.parameters.shot_divisor > 1:
+            qpu = data.get("__qpu_execution_time_seconds")
+            qpu = float(np.asarray(qpu).item()) if qpu is not None else None
+            est = JOBS[exp].estimate(qubit)[0]
+            report = dict(code="PROBE", qubit=qubit.name, shot_divisor=node.parameters.shot_divisor, qpu_s=qpu,
+                          estimate_s=est, ratio=qpu / est if qpu else None, n_values=int(np.size(data.get("I", []))),
+                          message=f"timing probe: QPU {qpu} s against {est:.2f} s computed", fridge=fridge)
         else:
             report = JOBS[exp].analyse(data, qubit, run_dir)
             report["fridge"] = fridge
