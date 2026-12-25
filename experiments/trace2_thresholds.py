@@ -3,12 +3,14 @@
 Prepared g, a 2 us resonator pulse at relative amplitude a and offset x, a ring-down, the calibrated readout.
 Offsets are x0 + k kappa (k = -1.5 ... 1.5), with the g resonance x0 and kappa from the newest trace1_calib report.
 
-Hypothesis (i): the transition is set by the intracavity photon number, so the threshold amplitude follows
-20 log10 a_th = y0 + 10 log10(1 + (2 (x - x0') / kappa)^2) with kappa fixed and x0' free. Line heating would give
-no frequency dependence. The calibrated photon number turns a_th into n_th, compared with n_crit = (Delta / 2g)^2.
+Hypothesis (i): the transition is set by the largest photon number the 2 us pulse puts in the resonator, so
+20 log10 a_th = y0 + (extra power for that number at offset x - x0'; trace_common.drive_db) with kappa fixed and x0' free.
+Line heating would give no frequency dependence. The calibrated photon number turns a_th into n_th, compared with
+n_crit = (Delta / 2g)^2.
 """
 import numpy as np
 import common
+import trace1_calib
 import trace_common as tc
 
 KAPPA_STEPS = (-1.5, -1.0, -0.5, 0.0, 0.5, 1.0, 1.5)
@@ -25,17 +27,10 @@ T1_SHOTS = 150
 _CALIB = {}
 
 
-def calib(qubit):
-    if qubit.name not in _CALIB:
-        report = tc.latest_report("trace1_calib", qubit.name)
-        if report is None or report.get("code") != "CALIBRATED":
-            raise RuntimeError(f"run trace1_calib on {qubit.name} first: the offsets need its resonance and kappa")
-        _CALIB[qubit.name] = report
-    return _CALIB[qubit.name]
-
-
 def grid(qubit):
-    c = calib(qubit)["used"]
+    if qubit.name not in _CALIB:
+        _CALIB[qubit.name] = trace1_calib.saved(qubit)
+    c = _CALIB[qubit.name]["used"]
     offsets = [round(c["center_g"] + k * c["kappa"], 4) for k in KAPPA_STEPS]
     top = tc.amp_top(qubit)
     amps = [a for a in AMPS if a < top - 0.05] + [top]
@@ -107,7 +102,7 @@ def estimate(qubit):
 def analyse(data, qubit, out_dir):
     table = rows(qubit)
     offsets, amps = grid(qubit)
-    c = calib(qubit)
+    c = trace1_calib.latest(qubit)
     used, stark = c["used"], c.get("stark", {})
     I, Q = np.ravel(data["I"]), np.ravel(data["Q"])
     edges = np.cumsum([0] + [r[4] for r in table])
@@ -118,7 +113,7 @@ def analyse(data, qubit, out_dir):
     contrast = P["ref_e"] - P["ref_g"]
     rise = np.array([[P[(x, a)] - baseline for a in amps] for x in offsets])
     t1_y = np.array([P[("t1", t)] for t in T1_DELAYS_US])
-    t1 = tc.exp_fit(T1_DELAYS_US, t1_y, tc.binom_err(t1_y, T1_SHOTS), t0=60)
+    t1 = tc.exp_fit(T1_DELAYS_US, t1_y, tc.binom_err(t1_y, T1_SHOTS), baseline, tc.binom_err(baseline, 1.5 * REF_SHOTS))
 
     rng = np.random.default_rng(0)
     thresholds, points = {}, []
@@ -134,17 +129,19 @@ def analyse(data, qubit, out_dir):
     report = dict(qubit=qubit.name, calib_report=c.get("_path"), offsets=offsets, amps=amps, baseline=baseline, contrast=contrast,
                   e_like=rise.tolist(), thresholds=thresholds, points=[list(p) for p in points], kappa=used["kappa"], center_g=used["center_g"],
                   T1=dict(t1, delays_us=list(T1_DELAYS_US), e_like=t1_y.tolist()))
+    resonance = used["center_g"]                              # for the photon numbers: the fitted resonance once there is one
     if len(points) >= 4:
         xs, ys, es = zip(*points)
-        fixed = tc.fit_thresholds(xs, ys, es, used["kappa"])
-        free = tc.fit_thresholds(xs, ys, es, used["kappa"], free_kappa=True)
+        fixed = tc.fit_thresholds(xs, ys, es, used["kappa"], tc.STRONG_US)
+        free = tc.fit_thresholds(xs, ys, es, used["kappa"], tc.STRONG_US, free_kappa=True)
+        resonance = fixed["center"]
         report.update(fit_kappa_fixed=fixed, fit_kappa_free=free,
                       center_shift_mhz=fixed["center"] - used["center_g"])
         # margin: threshold at the readout frequency itself, from the fit
-        a_read = 10 ** ((fixed["y0_db"] + float(tc.lorentz_db(0.0, fixed["center"], used["kappa"]))) / 20)
+        a_read = 10 ** ((fixed["y0_db"] + float(tc.drive_db(0.0, fixed["center"], used["kappa"], tc.STRONG_US))) / 20)
         report["margin_db_at_readout"] = float(20 * np.log10(a_read))
         if stark.get("eps1"):
-            n_th = [float(tc.steady_photons(stark["eps1"] * 10 ** (y / 20), used["center_g"] - x, used["kappa"])) for x, y, _ in points]
+            n_th = [float(tc.photons(stark["eps1"] * 10 ** (y / 20), x - resonance, used["kappa"], tc.STRONG_US)) for x, y, _ in points]
             report.update(n_threshold=n_th, n_threshold_geomean=float(np.exp(np.mean(np.log(n_th)))),
                           n_threshold_spread=float(np.std(np.log(n_th))), n_crit=c.get("n_crit"))
 
@@ -152,8 +149,9 @@ def analyse(data, qubit, out_dir):
     fig, ax = plt.subplots(1, 2, figsize=(11, 4.2))
     eps1 = stark.get("eps1")
     for j, x in enumerate(offsets):
-        xs_plot = ([tc.steady_photons(eps1 * a, used["center_g"] - x, used["kappa"]) for a in amps] if eps1
-                   else [a ** 2 / (1 + (2 * (x - used["center_g"]) / used["kappa"]) ** 2) for a in amps])
+        xs_plot = tc.photons((eps1 or 1.0) * np.array(amps), x - resonance, used["kappa"], tc.STRONG_US)
+        if not eps1:
+            xs_plot = xs_plot / tc.photons(1.0, 0.0, used["kappa"], tc.STRONG_US)
         ax[0].plot(xs_plot, rise[j], "o-", ms=3, color=plt.cm.viridis(j / (len(offsets) - 1)), label=f"{x - used['center_g']:+.2f} MHz")
     ax[0].set_xscale("log"); ax[0].axhline(MIN_RISE, color="k", ls=":")
     ax[0].set_xlabel("photons, linear response" if eps1 else "relative photons (x1 on resonance = 1)"); ax[0].set_ylabel("prepared g, reads e (above baseline)")
@@ -164,7 +162,7 @@ def analyse(data, qubit, out_dir):
         if "fit_kappa_fixed" in report:
             xx = np.linspace(min(offsets), max(offsets), 200)
             fx = report["fit_kappa_fixed"]
-            ax[1].plot(xx - used["center_g"], fx["y0_db"] + tc.lorentz_db(xx, fx["center"], used["kappa"]),
+            ax[1].plot(xx - used["center_g"], fx["y0_db"] + tc.drive_db(xx, fx["center"], used["kappa"], tc.STRONG_US),
                        label=f"photon number, $\\kappa$ fixed: $\\chi^2$/dof {fx['chi2'] / fx['dof']:.1f}")
             flat = np.sum(np.array(ys) / np.array(es) ** 2) / np.sum(1 / np.array(es) ** 2)
             ax[1].axhline(flat, color="k", ls="--", label=f"no frequency dependence: $\\chi^2$/dof {fx['chi2_flat'] / fx['dof_flat']:.1f}")

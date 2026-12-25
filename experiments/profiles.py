@@ -1,5 +1,5 @@
 """Per-qubit settings. The module constants of each job are the values used on Q6 (Qolab Start, 2026-11/12) and stay
-as they were, so the saved Q6 runs are analysed exactly as before. For another qubit, apply(qubit) overrides some of
+as they were, so the saved Q6 runs are read with the settings they were taken with. For another qubit, apply(qubit) overrides some of
 them in memory, before any program is built or any data analysed. One qubit per process.
 
 q2 on the temporary testbed (state of 2026-12-15): f01 4532 MHz, resonator 5656.8 MHz, chi -0.39 MHz, T1 ~51 us,
@@ -10,8 +10,8 @@ The grids marked provisional should be revisited once calib and thresholds have 
 import importlib
 import numpy as np
 
-# T1 grids stay as on Q6: with a free floor, the long tail pins the floor. For T1 = 51 us, 300 simulated fits give a
-# spread of 5.9 us on the Q6 grid against 8.6 us on one ending at 130 us; neither is biased.
+# T1 grids stay as on Q6. They were planned for fits with a free floor, which the long tail pins: for T1 = 51 us, 300
+# simulated fits give a spread of 5.9 us on the Q6 grid against 8.6 us on one ending at 130 us; neither is biased.
 # Residual delays: the Q6 ones x 51/91, so the cascade is sampled at the same multiples of T1; they still span the
 # 10, 100 and 300 us of rivals. 170 stands where 300 stood in the review job. In tests/test_review.py on q2 (30 seeds
 # each) they name the right pathway in 30/30 "fast" and 23/30 "upper" truths, against 28/30 and 20/30 with the Q6 delays.

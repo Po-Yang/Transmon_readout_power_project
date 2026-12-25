@@ -8,7 +8,8 @@ import numpy as np
 import common
 
 POWER_LIMIT_DBM = -20.0          # agreed top for the resonator drive
-RING_DOWN_NS = 3000              # wait after a strong pulse before anything else touches the qubit
+STRONG_US = common.STRONG_NS * 1e-3   # photon numbers "at amplitude a" are those of a pulse of this length
+RING_DOWN_NS = 3000              # wait after a strong pulse before anything else touches the qubit (6 / kappa on Q6)
 ANHARM_MHZ = {"Q6": -298.1}      # measured with h_gef_blobs on 2026-11-04; the state still stores 215.5
 
 
@@ -53,12 +54,26 @@ def discriminator(I_g, Q_g, I_e, Q_e):
 
 
 # ---------------- resonator response --------------------------------------------------------------
-def notch(f, C, tau, d, phi, f0, kappa):
-    """Notch resonator with a cable delay tau (us) and an asymmetry phase phi."""
-    return C * np.exp(-2j * np.pi * f * tau) * (1 - d * np.exp(1j * phi) / (1 + 2j * (f - f0) / kappa))
+# A pulse of a few 1 / kappa that starts with an empty resonator does not reach the steady state: the field is
+# (1 - exp(-rate t)) times its steady-state value. On Q6 (kappa / 2 pi = 0.31 MHz) it builds up with a time constant of
+# 1.0 us, so a 2 us probe sees a dip almost twice as wide as the line. pulse_us is therefore a required argument below.
+def field_rate(detuning_mhz, kappa_mhz):
+    """kappa / 2 + i detuning in rad/us."""
+    return np.pi * kappa_mhz + 2j * np.pi * np.asarray(detuning_mhz, float)
 
 
-def fit_notch(f, z):
+def notch(f, C, tau, d, phi, f0, kappa, pulse_us):
+    """Notch resonator with a cable delay tau (us) and an asymmetry phase phi, averaged over a square probe pulse of length
+    pulse_us that starts with an empty resonator. pulse_us = None gives the steady state."""
+    f = np.asarray(f, float)
+    filled = 1.0
+    if pulse_us is not None:
+        x = field_rate(f - f0, kappa) * pulse_us
+        filled = 1 - (1 - np.exp(-x)) / x
+    return C * np.exp(-2j * np.pi * f * tau) * (1 - d * np.exp(1j * phi) * filled / (1 + 2j * (f - f0) / kappa))
+
+
+def fit_notch(f, z, pulse_us):
     """Least-squares notch fit. The delay is seeded from the unwrapped phase, which test F lacked."""
     from scipy.optimize import least_squares
     f, z = np.asarray(f, float), np.asarray(z, complex)
@@ -69,33 +84,39 @@ def fit_notch(f, z):
     unpack = lambda p: (p[0] + 1j * p[1], p[2], p[3], p[4], p[5], p[6])
 
     def residual(p):
-        m = notch(f, *unpack(p))
+        m = notch(f, *unpack(p), pulse_us)
         return np.concatenate(((m - z).real, (m - z).imag)) / np.max(np.abs(z))
-    starts = [[far.real, far.imag, tau0, 0.6, ph, f[i], k] for ph in (0.0, 0.5, -0.5) for k in (0.4, 0.8)]
-    best = min((least_squares(residual, s, bounds=([-np.inf, -np.inf, tau0 - 2, 0, -np.pi, f[0], 0.05], [np.inf, np.inf, tau0 + 2, 1.5, np.pi, f[-1], 4]))
+    starts = [[far.real, far.imag, tau0, 0.6, ph, f[i], k] for ph in (0.0, 0.5, -0.5) for k in (0.3, 0.8)]
+    best = min((least_squares(residual, s, bounds=([-np.inf, -np.inf, tau0 - 2, 0, -np.pi, f[0], 0.02], [np.inf, np.inf, tau0 + 2, 3, np.pi, f[-1], 4]))
                 for s in starts), key=lambda r: r.cost)
     dof = max(2 * len(f) - 7, 1)
     cov = np.linalg.pinv(best.jac.T @ best.jac) * 2 * best.cost / dof
     err = np.sqrt(np.abs(np.diag(cov)))
     C, tau, d, phi, f0, kappa = unpack(best.x)
     return dict(C=[float(C.real), float(C.imag)], tau_us=float(tau), depth=float(d), phi=float(phi), center=float(f0), center_err=float(err[5]),
-                kappa=float(kappa), kappa_err=float(err[6]), cost=float(best.cost))
+                kappa=float(kappa), kappa_err=float(err[6]), cost=float(best.cost), pulse_us=pulse_us)
 
 
-def notch_from(fit, f, center=None, kappa=None):
+def notch_from(fit, f, center=None, kappa=None, depth=None):
     C = fit["C"][0] + 1j * fit["C"][1]
-    return notch(np.asarray(f, float), C, fit["tau_us"], fit["depth"], fit["phi"], fit["center"] if center is None else center,
-                 fit["kappa"] if kappa is None else kappa)
+    return notch(f, C, fit["tau_us"], fit["depth"] if depth is None else depth, fit["phi"], fit["center"] if center is None else center,
+                 fit["kappa"] if kappa is None else kappa, fit["pulse_us"])
 
 
 # ---------------- photons and the ac-Stark Ramsey -----------------------------------------------------
-def steady_photons(eps, detuning_mhz, kappa_mhz):
-    """|alpha|^2 of a linear resonator driven at rate eps (rad/us), detuned by detuning_mhz."""
-    return eps ** 2 / ((2 * np.pi * detuning_mhz) ** 2 + (np.pi * kappa_mhz) ** 2)
+def photons(eps, detuning_mhz, kappa_mhz, pulse_us, at_end=False):
+    """|alpha|^2 of a linear resonator, driven at rate eps (rad/us) and detuned by detuning_mhz, for a square pulse of length
+    pulse_us that starts with an empty resonator: its largest value during the pulse, or the one at the end. The two agree near
+    the resonance; off resonance the field overshoots and beats, so the largest value comes earlier."""
+    rate = field_rate(detuning_mhz, kappa_mhz)
+    t = np.array([pulse_us]) if at_end else np.linspace(0, pulse_us, 401)
+    n = np.abs((1 - np.exp(-rate[..., None] * t)) / rate[..., None]) ** 2
+    return np.asarray(eps, float) ** 2 * n.max(axis=-1)
 
 
 def stark_phase_and_dephasing(eps, delta_g_mhz, delta_e_mhz, kappa_mhz, drive_us, ring_us, dt_us=0.002):
-    """Phase theta and dephasing exponent D from the two coherent states (Gambetta et al., PRA 74, 042318).
+    """Phase theta and dephasing exponent D from the two coherent states (Gambetta et al., PRA 74, 042318), over the
+    actual pulse and ring-down.
 
     The g-e coherence picks up exp(-i theta - D) with theta = S int Re(a_g a_e*) dt and D = |S int Im(a_g a_e*) dt|,
     S = 2 pi (f_e - f_g). delta_s is that state's resonance minus the drive frequency.
@@ -114,11 +135,12 @@ def stark_phase_and_dephasing(eps, delta_g_mhz, delta_e_mhz, kappa_mhz, drive_us
 
 
 def fit_stark(amps, ratio, ratio_err, delta_g, delta_e, kappa, drive_us, ring_us, sign=None):
-    """Fit the drive rate at amplitude 1 to the measured coherence ratios c(a)/c(0)."""
+    """Fit the drive rate at amplitude 1 to the measured coherence ratios c(a)/c(0). n_g_x1 and n_e_x1 are the photon numbers
+    of a pulse of STRONG_US at amplitude 1, whatever the length drive_us of the pulse in the Ramsey sequence."""
     from scipy.optimize import minimize_scalar
     amps, ratio = np.asarray(amps, float), np.asarray(ratio, complex)
     w = 1 / np.maximum(np.asarray(ratio_err, float), 0.02) ** 2
-    n_ref = steady_photons(1.0, delta_g, kappa)                     # photons per eps^2 at the drive frequency, state g
+    n_ref = float(photons(1.0, delta_g, kappa, STRONG_US))          # photons per eps^2 at the drive frequency, state g
 
     def model(eps1, sign):
         m = []
@@ -146,7 +168,7 @@ def fit_stark(amps, ratio, ratio_err, delta_g, delta_e, kappa, drive_us, ring_us
     dof = max(2 * len(amps) - 1, 1)
     scale = max(c0 / dof, 1.0)
     return dict(n_g_x1=n1, n_g_x1_rel_err=float(np.sqrt(2 * scale / curv)), eps1=eps1, sign=int(best[2]), chi2=float(c0), dof=dof,
-                n_e_x1=float(steady_photons(eps1, delta_e, kappa)), model=[[float(x.real), float(x.imag)] for x in model(eps1, best[2])])
+                n_e_x1=float(photons(eps1, delta_e, kappa, STRONG_US)), model=[[float(x.real), float(x.imag)] for x in model(eps1, best[2])])
 
 
 # ---------------- thresholds --------------------------------------------------------------------------
@@ -159,23 +181,30 @@ def crossing(amps, rise, level):
     return float(np.exp(np.interp(level, [rise[k - 1], rise[k]], np.log([amps[k - 1], amps[k]]))))
 
 
-def lorentz_db(offset, center, kappa):
-    return 10 * np.log10(1 + (2 * (np.asarray(offset, float) - center) / kappa) ** 2)
+def drive_db(offset, center, kappa, pulse_us, at_end=False):
+    """Extra drive power (dB) that puts as many photons in the resonator at this offset as on resonance, for a pulse of length
+    pulse_us. At the end of a long pulse this is 10 log10(1 + (2 (offset - center) / kappa)^2)."""
+    n = photons(1.0, np.asarray(offset, float) - center, kappa, pulse_us, at_end)
+    return -10 * np.log10(n / photons(1.0, 0.0, kappa, pulse_us, at_end))
 
 
-def fit_thresholds(offsets, y_db, err_db, kappa, free_kappa=False, floor_db=0.3):
-    """y = y0 + 10 log10(1 + (2 (x - x0) / kappa)^2): y0 and x0 free, kappa fixed unless free_kappa.
+def fit_thresholds(offsets, y_db, err_db, kappa, pulse_us, free_kappa=False, floor_db=0.3, at_end=False):
+    """y = y0 + drive_db(x, x0, kappa): one photon number at every offset. y0 and x0 free, kappa fixed unless free_kappa.
+    The number is the largest during the pulse, or the last with at_end.
 
     floor_db is added as a lower bound on every threshold error, for interpolating between amplitude steps of up to
     3.6 dB, which the binomial bootstrap does not cover. Report fits with floor_db=0 as well."""
     from scipy.optimize import least_squares
     x, y, s = np.asarray(offsets, float), np.asarray(y_db, float), np.maximum(np.asarray(err_db, float), floor_db)
+    lo, hi = [-20, x.min() - 1], [40, x.max() + 1]
     if free_kappa:
-        res = lambda p: (p[0] + lorentz_db(x, p[1], p[2]) - y) / s
-        r = least_squares(res, [y.min(), x[np.argmin(y)], kappa], bounds=([-20, x.min() - 1, 0.05], [40, x.max() + 1, 5]))
+        res = lambda p: (p[0] + drive_db(x, p[1], p[2], pulse_us, at_end) - y) / s
+        lo, hi, last = lo + [0.05], hi + [5], [kappa]
     else:
-        res = lambda p: (p[0] + lorentz_db(x, p[1], kappa) - y) / s
-        r = least_squares(res, [y.min(), x[np.argmin(y)]], bounds=([-20, x.min() - 1], [40, x.max() + 1]))
+        res = lambda p: (p[0] + drive_db(x, p[1], kappa, pulse_us, at_end) - y) / s
+        last = []
+    r = min((least_squares(res, [y.min(), x[np.argmin(y)] + d] + last, bounds=(lo, hi)) for d in (-0.3, -0.15, 0.0, 0.15, 0.3)),
+            key=lambda q: q.cost)
     dof = max(len(x) - len(r.x), 1)
     cov = np.linalg.pinv(r.jac.T @ r.jac) * max(2 * r.cost / dof, 1.0)
     flat = float(np.sum(y / s ** 2) / np.sum(1 / s ** 2))
@@ -244,14 +273,17 @@ def fit_dark_level(t_us, p_e, p_h, err_e, err_h):
     return best
 
 
-def exp_fit(t, y, sigma, t0=60.0):
-    """a exp(-t / T) + b with a free floor."""
-    from scipy.optimize import curve_fit
+def exp_fit(t, y, sigma, floor, floor_err, t0=60.0):
+    """a exp(-t / T) + b. A relaxing qubit ends where the |g> reference sits, so b is fitted within the error of that reading
+    (floor +- floor_err): left free, it can fall below the reference and make T too long. The error of T is scaled by
+    sqrt(chi2 / dof) when that is above 1."""
+    from scipy.optimize import least_squares
     t, y, sigma = np.asarray(t, float), np.asarray(y, float), np.maximum(np.asarray(sigma, float), 1e-3)
-    f = lambda u, a, T, b: a * np.exp(-u / T) + b
-    try:
-        popt, pcov = curve_fit(f, t, y, p0=[max(y[0] - y[-1], 0.05), t0, max(y[-1], 0.0)], sigma=sigma, absolute_sigma=True,
-                               bounds=([0, 1, -0.2], [1.3, 5000, 1]), maxfev=20000)
-    except (RuntimeError, ValueError):
-        return dict(T=float("nan"), err=float("nan"), a=float("nan"), b=float("nan"))
-    return dict(T=float(popt[1]), err=float(np.sqrt(pcov[1, 1])), a=float(popt[0]), b=float(popt[2]))
+    res = lambda p: np.append((p[0] * np.exp(-t / p[1]) + p[2] - y) / sigma, (p[2] - floor) / floor_err)
+    r = least_squares(res, [max(y[0] - floor, 0.05), t0, floor], bounds=([0, 1, -1], [1.3, 5000, 2]), x_scale=[0.1, 10, 0.01])
+    dof = len(t) - 2
+    if not r.success or r.x[1] > 4999:
+        return dict(T=float("nan"), err=float("nan"), a=float("nan"), b=float("nan"), chi2=float("nan"), dof=dof)
+    chi2 = float(2 * r.cost)
+    err = np.sqrt(np.linalg.pinv(r.jac.T @ r.jac)[1, 1] * max(chi2 / dof, 1.0))
+    return dict(T=float(r.x[1]), err=float(err), a=float(r.x[0]), b=float(r.x[2]), chi2=chi2, dof=dof)

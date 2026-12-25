@@ -12,6 +12,7 @@ def _no_network(self, *a):
 socket.socket.connect = _no_network
 
 import common
+import driven_resonator as dr
 import trace_common as tc
 import trace1_calib as j1
 import trace2_thresholds as j2
@@ -20,7 +21,8 @@ import trace4_rivals as j4
 
 B, H = 0.06, 0.90                      # e-like fraction of prepared g and of anything above g
 QUBIT = next((a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--qubit=")), common.DEFAULT_QUBIT)
-TRUTH = dict(center_g=0.08, two_chi=-0.39, kappa=0.60, tau=0.45, T1={"Q6": 80.0, "q2": 51.0}[QUBIT], n1=20.0, sign=1)
+TRUTH = dict(center_g=0.08, two_chi=-0.49, kappa=0.31, tau=0.45, T1={"Q6": 80.0, "q2": 51.0}[QUBIT], n1=20.0, sign=1)
+PULSE_US = 2.0                         # probe and strong pulses; n1 is the photon number such a pulse reaches at a = 1
 
 
 def tmp():
@@ -33,7 +35,7 @@ def shots(rng, p, n):
 
 
 def line(f, center, kappa=TRUTH["kappa"], depth=0.7):
-    return tc.notch(np.asarray(f, float), 1e-4 * np.exp(0.3j), TRUTH["tau"], depth, 0.1, center, kappa)
+    return dr.probe_line(f, 1e-4 * np.exp(0.3j), TRUTH["tau"], depth, 0.1, center, kappa, PULSE_US)
 
 
 def fake_calib(seed=0):
@@ -50,7 +52,7 @@ def fake_calib(seed=0):
     p = B + (H - B) * np.exp(-np.array(j1.T1_DELAYS_US) / TRUTH["T1"])
     I, Q = zip(*[shots(rng, pk, j1.T1_SHOTS) for pk in p])
     d["t1_I"], d["t1_Q"] = np.array(I).T.ravel(), np.array(Q).T.ravel()
-    eps1 = np.sqrt(TRUTH["n1"] / tc.steady_photons(1.0, cg, kap))
+    eps1 = np.sqrt(TRUTH["n1"] / dr.largest_photon_number(1.0, cg, kap, PULSE_US))
     I = np.zeros((j1.STARK_SHOTS, len(j1.STARK_AMPS), len(j1.STARK_PHASES))); Q = np.zeros_like(I)
     for i, a in enumerate(j1.STARK_AMPS):
         th, D = tc.stark_phase_and_dephasing(eps1 * a, cg, ce, kap, 2.0, tc.RING_DOWN_NS * 1e-3)
@@ -81,9 +83,7 @@ def fake_thresholds(qubit, eps1, n_th=40.0, shift=0.1, seed=0, flat=False):
         elif a == 0:
             p = B
         else:
-            nn = tc.steady_photons(eps1 * a, TRUTH["center_g"] + shift - x, TRUTH["kappa"])
-            if flat:
-                nn = eps1 ** 2 * a ** 2 * tc.steady_photons(1.0, 0.0, TRUTH["kappa"])
+            nn = dr.largest_photon_number(eps1 * a, 0.0 if flat else x - TRUTH["center_g"] - shift, TRUTH["kappa"], PULSE_US)
             p = B + 0.85 * (1 - np.exp(-(nn / n_th) ** 3))
         i, q = shots(rng, p, n)
         I.append(i); Q.append(q)
@@ -147,11 +147,17 @@ def main():
     d, eps1 = fake_calib()
     r1 = j1.analyse(d, qubit, tmp())
     u, st = r1["used"], r1["stark"]
-    print(f"  {r1['code']}: kappa {u['kappa']:.3f} (0.600), 2chi {u['two_chi']:+.3f} (-0.390), centre g {u['center_g']:+.3f} (+0.080), "
+    print(f"  {r1['code']}: kappa {u['kappa']:.3f} ({TRUTH['kappa']}), 2chi {u['two_chi']:+.3f} ({TRUTH['two_chi']}), centre g {u['center_g']:+.3f} (+0.080), "
           f"T1 {r1['T1']['T']:.0f} us ({TRUTH['T1']:.0f}), n_g(x1) {st.get('n_g_x1', float('nan')):.1f} +- {st.get('n_g_x1_rel_err', 0) * 100:.0f}% (20), "
           f"n_crit {r1.get('n_crit', float('nan')):.0f}, g {r1.get('g_mhz', float('nan')):.1f} MHz")
     assert r1["code"] == "CALIBRATED", r1["message"]
-    assert abs(u["kappa"] - 0.6) < 0.03 and abs(u["two_chi"] + 0.39) < 0.03 and abs(u["center_g"] - 0.08) < 0.03
+    g_fit = r1["spectroscopy"]["g"]
+    assert abs(g_fit["kappa"] - TRUTH["kappa"]) < 4 * g_fit["kappa_err"] < 0.1 and abs(g_fit["center"] - 0.08) < 4 * g_fit["center_err"] < 0.05
+    assert abs(u["two_chi"] - TRUTH["two_chi"]) < 4 * u["two_chi_err"] < 0.06
+    z_g = (d["spec_I"] + 1j * d["spec_Q"])[:, 0]
+    wide = tc.fit_notch(j1.SPEC_OFFSETS_MHZ, z_g, None)["kappa"]
+    print(f"  the same |g> line fitted as a steady state gives kappa {wide:.2f}: the error of the first analysis")
+    assert wide > 1.4 * TRUTH["kappa"]
     assert abs(r1["T1"]["T"] - TRUTH["T1"]) < 0.25 * TRUTH["T1"]
     assert abs(np.log(st["n_g_x1"] / 20)) < 0.3, st["n_g_x1"]
     print(f"  SNR vs amplitude {np.round(r1['snr_vs_power']['snr'], 1).tolist()}, fidelity {np.round(r1['snr_vs_power']['fidelity'], 2).tolist()}")
@@ -176,9 +182,12 @@ def main():
     print(f"  {r2['code']}: {r2['message']}")
     print(f"  T1 in job 2: {r2['T1']['T']:.0f} +- {r2['T1']['err']:.0f} us ({TRUTH['T1']:.0f})")
     assert abs(r2["T1"]["T"] - TRUTH["T1"]) < 3 * r2["T1"]["err"] + 5
-    print(f"  centre shift {r2['center_shift_mhz']:+.3f} MHz (+0.100), free kappa {fr['kappa']:.2f} (0.60), n_th {r2['n_threshold_geomean']:.0f} "
-          f"(crossing at 0.25 rise is n = {40 * 0.348 ** (1 / 3):.0f}), margin {r2['margin_db_at_readout']:.1f} dB")
-    assert r2["code"] == "MEASURED" and abs(r2["center_shift_mhz"] - 0.1) < 0.05 and abs(fr["kappa"] - 0.6) < 0.12
+    n_cross = 40 * (-np.log(1 - 0.25 / 0.85)) ** (1 / 3)
+    n_fit = float(tc.photons(r1["stark"]["eps1"] * 10 ** (fx["y0_db"] / 20), 0.0, u["kappa"], PULSE_US))
+    print(f"  centre shift {r2['center_shift_mhz']:+.3f} MHz (+0.100), free kappa {fr['kappa']:.2f} ({TRUTH['kappa']}), photons at threshold {n_fit:.0f} "
+          f"({n_cross:.0f}), margin {r2['margin_db_at_readout']:.1f} dB")
+    assert r2["code"] == "MEASURED" and abs(r2["center_shift_mhz"] - 0.1) < 0.05 and abs(fr["kappa"] - TRUTH["kappa"]) < 0.08
+    assert abs(np.log(n_fit / n_cross)) < 0.3, n_fit
     assert fx["chi2"] / fx["dof"] < 3 and fx["chi2_flat"] / fx["dof_flat"] > 10 * fx["chi2"] / fx["dof"]
     r2f = j2.analyse(fake_thresholds(qubit, eps1, flat=True), qubit, tmp())
     ff = r2f.get("fit_kappa_fixed")

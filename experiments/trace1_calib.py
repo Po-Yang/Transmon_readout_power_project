@@ -1,13 +1,15 @@
 """Job 1 of 4: the calibrations the other jobs use, all in one program.
 
 A  prepared g and e, for the discriminator
-B  low-power resonator spectroscopy of g and e: both resonances, kappa, and 2 chi (with the cable delay fitted)
+B  low-power resonator spectroscopy of g and e: both resonances, kappa, and 2 chi (with the cable delay fitted). The probe
+   pulse is only about 2 field time constants long, so the line is that of a filling resonator (trace_common.notch)
 C  T1 in the same job
 D  ac-Stark Ramsey: x90, a resonator drive at relative amplitude a, ring-down, x90 with a swept phase. The coherence
    ratio c(a)/c(0) gives the phase and the measurement-induced dephasing; both are fitted with the two-coherent-state
    model to get the photon number at the calibrated readout amplitude.
 E  readout with the strong pulse itself, prepared g and e: SNR and assignment fidelity against power
 """
+import pathlib, tempfile
 import numpy as np
 import common
 import trace_common as tc
@@ -156,17 +158,17 @@ def analyse(data, qubit, out_dir):
 
     # B: spectroscopy
     z = np.reshape(data["spec_I"], (len(SPEC_OFFSETS_MHZ), 2)) + 1j * np.reshape(data["spec_Q"], (len(SPEC_OFFSETS_MHZ), 2))
-    spec = [tc.fit_notch(SPEC_OFFSETS_MHZ, z[:, s]) for s in (0, 1)]
+    spec = [tc.fit_notch(SPEC_OFFSETS_MHZ, z[:, s], tc.STRONG_US) for s in (0, 1)]
     usable = all(s["center_err"] < 0.1 for s in spec) and 0.1 < spec[0]["kappa"] < 3 and spec[0]["kappa_err"] < 0.3 * spec[0]["kappa"]
     used = dict(center_g=spec[0]["center"], center_e=spec[1]["center"], kappa=spec[0]["kappa"], kappa_err=spec[0]["kappa_err"],
                 two_chi=spec[1]["center"] - spec[0]["center"],
-                two_chi_err=float(np.hypot(spec[0]["center_err"], spec[1]["center_err"])))
+                two_chi_err=float(np.hypot(spec[0]["center_err"], spec[1]["center_err"])), pulse_us=tc.STRONG_US)
     report.update(spectroscopy=dict(g=spec[0], e=spec[1]), used=used, stored_two_chi=float(2 * qubit.chi * 1e-6))
 
     # C: T1
     I, Q = _shots(data, "t1", (T1_SHOTS, len(T1_DELAYS_US)))
     y = is_e(I, Q).mean(axis=0)
-    t1 = tc.exp_fit(T1_DELAYS_US, y, tc.binom_err(y, T1_SHOTS), t0=60)
+    t1 = tc.exp_fit(T1_DELAYS_US, y, tc.binom_err(y, T1_SHOTS), p_ref[0], tc.binom_err(p_ref[0], REF_SHOTS))
     report["T1"] = dict(t1, delays_us=list(T1_DELAYS_US), e_like=y.tolist())
 
     # D: ac-Stark Ramsey. c(a) = mean_k P(phase_k) exp(-2 pi i phase_k)
@@ -234,6 +236,28 @@ def analyse(data, qubit, out_dir):
         n1 = stark.get("n_g_x1")
         report.update(code="CALIBRATED", message=f"kappa {used['kappa']:.3f} MHz, 2chi {used['two_chi']:+.3f} MHz, T1 {t1['T']:.0f} us"
                       + (f", n_g(x1) {n1:.1f}" if n1 else ", Stark fit not available"))
+    return report
+
+
+def saved(qubit):
+    """The newest calibration of this qubit as that run reported it. Its kappa and resonances set the offsets of the threshold job."""
+    report = tc.latest_report("trace1_calib", qubit.name)
+    if report is None or report.get("code") != "CALIBRATED":
+        raise RuntimeError(f"run trace1_calib on {qubit.name} first: the other jobs need its resonance and kappa")
+    return report
+
+
+def latest(qubit):
+    """The newest calibration of this qubit for use in an analysis. Runs from before 2026-12-25 were reported with the
+    steady-state line, which makes kappa almost twice too large, so they are analysed again here from their raw data."""
+    report = saved(qubit)
+    if "pulse_us" in report["used"]:
+        return report
+    path = report["_path"]
+    raw = dict(np.load(pathlib.Path(path).parent / "raw.npz", allow_pickle=True))
+    report = dict(analyse(raw, qubit, pathlib.Path(tempfile.mkdtemp())), _path=path)
+    if report["code"] != "CALIBRATED":
+        raise RuntimeError(f"run trace1_calib on {qubit.name} again; {path}, analysed again: {report['message']}")
     return report
 
 

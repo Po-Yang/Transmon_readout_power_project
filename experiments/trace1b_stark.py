@@ -9,6 +9,7 @@ the newest trace1_calib report. Agreement between A and B checks the model and t
 """
 import numpy as np
 import common
+import trace1_calib
 import trace_common as tc
 
 REF_SHOTS = 300
@@ -23,10 +24,7 @@ _CALIB = {}
 
 def calib(qubit):
     if qubit.name not in _CALIB:
-        report = tc.latest_report("trace1_calib", qubit.name)
-        if report is None or report.get("code") != "CALIBRATED":
-            raise RuntimeError(f"run trace1_calib on {qubit.name} first")
-        _CALIB[qubit.name] = report
+        _CALIB[qubit.name] = trace1_calib.latest(qubit)
     return _CALIB[qubit.name]
 
 

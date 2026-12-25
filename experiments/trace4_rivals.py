@@ -104,19 +104,37 @@ def _mixture_fit(f, z, ref, center_e, sigma):
 def _shifted_fit(f, z, ref, sigma):
     """One dip with its own centre, width and depth: a changed resonator."""
     from scipy.optimize import least_squares
-    m = lambda p: tc.notch(f, ref["C"][0] + 1j * ref["C"][1], ref["tau_us"], p[0], ref["phi"], p[1], p[2])
+    m = lambda p: tc.notch_from(ref, f, depth=p[0], center=p[1], kappa=p[2])
     res = lambda p: np.concatenate(((m(p) - z).real, (m(p) - z).imag)) / sigma
-    best = least_squares(res, [ref["depth"], ref["center"], ref["kappa"]], bounds=([0, f[0], 0.05], [1.5, f[-1], 5]))
+    best = least_squares(res, [ref["depth"], ref["center"], ref["kappa"]], bounds=([0, f[0], 0.05], [3, f[-1], 5]))
     return dict(depth=float(best.x[0]), center=float(best.x[1]), kappa=float(best.x[2]), chi2=float(2 * best.cost), dof=2 * len(f) - 3, model=m(best.x))
+
+
+def fit_spectra(f, z):
+    """Both explanations fitted to the spectra after the pulse; z has one row per condition. Returns the fits and the model curves."""
+    names = [c[0] for c in CONDITIONS]
+    ref = tc.fit_notch(f, z[names.index("ref_g")], tc.STRONG_US)
+    ref_e = tc.fit_notch(f, z[names.index("ref_e")], tc.STRONG_US)
+    sigma = np.sqrt(2 * ref["cost"] / max(2 * len(f) - 7, 1)) * np.max(np.abs(z[names.index("ref_g")]))
+    after, models = {}, {}
+    for k, (name, _, strong, t) in enumerate(CONDITIONS):
+        if not strong:
+            continue
+        unchanged = float(np.sum(np.abs(tc.notch_from(ref, f) - z[k]) ** 2) / sigma ** 2)
+        mix = _mixture_fit(f, z[k], ref, ref_e["center"], sigma)
+        shift = _shifted_fit(f, z[k], ref, sigma)
+        models[name] = (mix.pop("model"), shift.pop("model"))
+        after[name] = dict(delay_us=t, chi2_unchanged=unchanged, mixture=mix, shifted=shift,
+                           preferred="population in another level" if mix["chi2"] < shift["chi2"] else "changed resonator")
+    return dict(ref_g=ref, ref_e=ref_e, noise=float(sigma), after=after), models
 
 
 def analyse(data, qubit, out_dir):
     f = PROBE_OFFSETS_MHZ
     z = np.reshape(data["I"], (len(CONDITIONS), len(f))) + 1j * np.reshape(data["Q"], (len(CONDITIONS), len(f)))
     names = [c[0] for c in CONDITIONS]
-    ref = tc.fit_notch(f, z[names.index("ref_g")])
-    ref_e = tc.fit_notch(f, z[names.index("ref_e")])
-    sigma = np.sqrt(2 * ref["cost"] / max(2 * len(f) - 7, 1)) * np.max(np.abs(z[names.index("ref_g")]))
+    fits, models = fit_spectra(f, z)
+    ref = fits["ref_g"]
     res3 = tc.latest_report("trace3_residual", qubit.name)
     expected = None
     if res3 and res3.get("code") == "MEASURED":
@@ -126,22 +144,8 @@ def analyse(data, qubit, out_dir):
     zt = np.ravel(data["t1_I"]) + 1j * np.ravel(data["t1_Q"])
     axis = zt[1] - zt[0]
     x = ((zt[1:] - zt[0]) * np.conj(axis)).real / abs(axis) ** 2
-    t1 = tc.exp_fit(T1_DELAYS_US, x, np.full(len(x), 0.02), t0=60)
-    if t1["T"] == t1["T"]:
-        rms = float(np.sqrt(np.mean((x - (t1["a"] * np.exp(-np.array(T1_DELAYS_US) / t1["T"]) + t1["b"])) ** 2) * len(x) / max(len(x) - 3, 1)))
-        t1["err"] *= max(rms, 1e-3) / 0.02
-    report = dict(qubit=qubit.name, ref_g=ref, ref_e=ref_e, noise=float(sigma), expected_p_above_e_from_trace3=expected, after={},
-                  T1=dict(t1, delays_us=list(T1_DELAYS_US), projected=x.tolist()))
-    for k, (name, _, strong, t) in enumerate(CONDITIONS):
-        if not strong:
-            continue
-        unchanged = float(np.sum(np.abs(tc.notch_from(ref, f) - z[k]) ** 2) / sigma ** 2)
-        mix = _mixture_fit(f, z[k], ref, ref_e["center"], sigma)
-        shift = _shifted_fit(f, z[k], ref, sigma)
-        report["after"][name] = dict(delay_us=t, chi2_unchanged=unchanged, mixture={k2: v for k2, v in mix.items() if k2 != "model"},
-                                     shifted={k2: v for k2, v in shift.items() if k2 != "model"},
-                                     preferred="population in another level" if mix["chi2"] < shift["chi2"] else "changed resonator")
-        report["after"][name]["_models"] = (mix["model"], shift["model"])
+    t1 = tc.exp_fit(T1_DELAYS_US, x, np.full(len(x), 0.02), 0.0, 0.02)      # the |g> reference is 0 on this axis
+    report = dict(qubit=qubit.name, expected_p_above_e_from_trace3=expected, T1=dict(t1, delays_us=list(T1_DELAYS_US), projected=x.tolist()), **fits)
 
     plt = common.figure()
     fig, axes = plt.subplots(1, 3, figsize=(13, 3.8))
@@ -151,14 +155,12 @@ def analyse(data, qubit, out_dir):
         e = report["after"][name]
         ax.plot(f, np.abs(z[names.index("ref_g")]), ".", color="0.6", label="g reference")
         ax.plot(f, np.abs(z[k]), "o", ms=3, color="C3", label=f"{t} $\\mu$s after x{tc.amp_top(qubit)}")
-        mix_m, shift_m = e.pop("_models")
+        mix_m, shift_m = models[name]
         ax.plot(f, np.abs(mix_m), "-", color="C0", label=f"mixture: $p_x$ {e['mixture']['p_x']:.2f} at {e['mixture']['f_x']:+.2f} MHz, $\\chi^2$ {e['mixture']['chi2']:.0f}")
         ax.plot(f, np.abs(shift_m), "--", color="C2", label=f"shifted dip: $\\chi^2$ {e['shifted']['chi2']:.0f}")
         ax.set_xlabel("offset from readout frequency (MHz)"); ax.legend(fontsize=6)
     axes[0].set_ylabel("|S| (a.u.)")
     fig.tight_layout(); fig.savefig(out_dir / "rivals.png", dpi=150); plt.close(fig)
-    for e in report["after"].values():
-        e.pop("_models", None)
 
     if ref["center_err"] > 0.1:
         report.update(code="STOP_CONTROL", message="the g reference spectrum is not resolved")

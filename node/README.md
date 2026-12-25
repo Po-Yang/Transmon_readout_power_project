@@ -12,11 +12,14 @@ Run from the `qolab-start` folder so its environment is used.
 ```bash
 .venv/bin/python ../final_project_tests/node/readout_trace.py --experiment thresholds              # build only, no connection
 .venv/bin/python ../final_project_tests/node/readout_trace.py --experiment thresholds --execute    # asks for RUN, spends token
-.venv/bin/python ../final_project_tests/node/readout_trace.py --experiment thresholds --reanalyse ../final_project_tests/out/trace2_thresholds/run_20261202_145520
+.venv/bin/python ../final_project_tests/node/readout_trace.py --qubit Q6 --experiment thresholds --reanalyse ../final_project_tests/out/trace2_thresholds/run_20261202_145520
 ```
 
 `--qubit`, and for `fdecay` `--anharm-mhz` and `--a-pi`, are optional. Run `calib` before `stark` and `thresholds`,
-which read the resonance and kappa from the newest calib run; `review` needs no other run.
+which read the resonance and kappa from the newest calib run; `review` needs no other run. A calib run from before
+2026-12-25 was reported with a linewidth almost twice too large (see Corrections in the main README), so it is analysed
+again from its raw data whenever another analysis needs it. The q2 calib run does not resolve the linewidth, so on q2
+`stark` and `thresholds` need a new one.
 
 ## In the QUAlibrate interface
 
@@ -43,5 +46,5 @@ not use the cloud simulator.
 
 Each run writes `out/<job>/run_<time>/` with the raw single-shot data (`raw.npz`), `report.json`, figures, and copies of
 the state and wiring it used. A reanalysis writes a `reanalysis_<time>/` subfolder and leaves the original report as it
-was. The numbers in the paper come from `../paper/reanalysis.py`, which refines these first-pass analyses (one phase
-convention for both Stark drives, reference and T1 uncertainties inside the residual fits).
+was. The numbers in the main README come from `../paper/reanalysis.py`, which refines these first-pass analyses (one fit of
+the spectroscopy and both Stark drives, reference and T1 uncertainties inside the residual fits).

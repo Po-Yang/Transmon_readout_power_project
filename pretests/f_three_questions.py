@@ -36,7 +36,7 @@ Q3_TAUS_US = (2, 10, 30, 60, 100, 200)
 N_Q3 = 200
 N_REF = 200
 
-KAPPA_FALLBACK = 0.59
+KAPPA_FALLBACK = 0.59                                    # as used in this run; corrected value 0.31 (README, Corrections)
 N_BOOT = 200
 MIN_Z = 2.0
 MAX_PI_FRACTION = 0.2

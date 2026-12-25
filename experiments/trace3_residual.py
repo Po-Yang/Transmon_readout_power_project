@@ -104,7 +104,7 @@ def analyse(data, qubit, out_dir):
     span = h - b
 
     t1_y = np.array([P[("t1", t)] for t in T1_DELAYS_US])
-    t1 = tc.exp_fit(T1_DELAYS_US, t1_y, tc.binom_err(t1_y, T1_SHOTS), t0=60)
+    t1 = tc.exp_fit(T1_DELAYS_US, t1_y, tc.binom_err(t1_y, T1_SHOTS), b, tc.binom_err(b, 1.5 * REF_SHOTS))
     T1 = t1["T"]
     report = dict(qubit=qubit.name, b=b, h=h, refs={k: P[k] for k in ("ref_g", "ref_e", "ref_g_end", "ref_e_end")},
                   T1=dict(t1, delays_us=list(T1_DELAYS_US), e_like=t1_y.tolist()), delays_us=list(DELAYS_US), amps=amps(qubit), per_amp={})

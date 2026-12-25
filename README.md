@@ -10,22 +10,53 @@ pulse leaves behind.
 
 ## Results
 
-- The threshold follows a Lorentzian of the resonator linewidth; its onset (n̄ ≈ 650 in linear-response units, 2.2 n_crit)
-  lies 2.5 dB above the calibrated readout.
-- After a pulse at the power limit, the excitation returns to |g⟩ in about 1.85 T1, but |e⟩ collects 0.20 of it instead
-  of the 0.36 a cascade predicts. Either |e⟩ decays about twice as fast after the pulse or part of the population
-  bypasses |e⟩; these data cannot tell which (the `review` job measures the |e⟩ lifetime after the pulse to decide).
-- After the pulse, the resonator spectrum is consistent with a population rather than a changed resonator: from
-  100 µs on, the weight of the second dip matches the independently measured population.
+These are the corrected results of 2026-12-25; [Corrections](#corrections-2026-12-25) lists what changed.
+
+- **Threshold.** The excitation sets in at nearly the same resonator photon number for all seven drive frequencies:
+  1000 to 1250 photons in linear-response units, about 3.7 n_crit. This is the largest number the 2 µs pulse builds up.
+  At the readout frequency the onset lies 2.5 dB above the calibrated readout. The threshold for 50 % excitation no
+  longer follows this rule.
+- **Return to |g⟩.** After a pulse at the power limit, the excitation takes 168 ± 12 µs on average to return to |g⟩
+  (2.3 ± 0.4 T1). The |e⟩ share peaks at 0.20 ± 0.04. A cascade down the levels predicts 0.35 if it starts from one level
+  and about 0.27 if it starts from several. No model tested fits within counting errors, so this run cannot tell a plain
+  cascade from a faster |e⟩ decay or a path around |e⟩.
+- **Spectrum.** From 100 µs after the pulse, the resonator spectrum is consistent with a population in higher levels: the
+  weight of the second dip matches the independently measured population. At 10 µs, a single shifted dip fits better.
 
 ![Thresholds](paper/figs/fig2_thresholds.png)
-*Thresholds versus photon number and drive frequency.*
+*(a) Excitation against photon number at seven drive frequencies. (b) Threshold (25 %) against drive frequency; the blue
+line is one photon number at every frequency. (c) Shift of the resonance at the 10, 25, and 50 % thresholds.*
 
 ![Residual](paper/figs/fig3_residual.png)
-*Populations after pulses of increasing amplitude, and a prepared |f⟩ for comparison.*
+*Populations after pulses of increasing amplitude, and a prepared |f⟩ for comparison. Dashed: cascade from one starting
+level. Dotted: cascade from several.*
 
 ![Resonator after the pulse](paper/figs/fig4_rivals_tall.png)
 *Resonator spectroscopy 10, 100, and 300 µs after the pulse.*
+
+## Corrections (2026-12-25)
+
+The first version (commit `c7ee5fe`, which the paper was written with) treated the resonator line as a steady state. The
+probe pulse is only 2 µs long, while the field needs 1 µs to build up by 63 %, so the line looks almost twice as wide as it
+is and the photon numbers came out too small. A line that follows the field in time fits the spectroscopy and both
+ac-Stark measurements with one set of parameters (χ² 176 for 179 degrees of freedom; 219 with the steady-state line).
+
+Two more changes: the T1 fits now end at the measured |g⟩ reading instead of at a free floor, and the cascade may start from
+several levels.
+
+| | first version | corrected |
+|---|---|---|
+| resonator linewidth κ/2π | 0.593 ± 0.034 MHz | 0.314 ± 0.020 MHz |
+| photons at the readout amplitude | 357 ± 11 % | 657 ± 8 % |
+| onset of the excitation | 650 photons, 2.2 n_crit | 1150 photons, 3.7 n_crit |
+| onset above the calibrated readout | 2.5 dB | 2.5 dB |
+| mean return time (168 µs) | 1.85 ± 0.25 T1 | 2.3 ± 0.4 T1 |
+| peak \|e⟩ share, measured and from a cascade | 0.20 and 0.36 | 0.20 and 0.27–0.35 |
+
+The claim that |e⟩ collects too little of the population is withdrawn. The other conclusions stand.
+
+The raw data and the pulse sequences are unchanged. Each `report.json` in `out/` keeps the values reported at the time of
+the run, and `pretests/` keep the old linewidth they were run with.
 
 ## Layout
 
@@ -33,7 +64,7 @@ pulse leaves behind.
 |---|---|
 | `node/` | the QUAlibrate node |
 | `experiments/` | QUA programs and analyses of the six experiments |
-| `paper/` | the paper's figures and the scripts that compute its numbers and figures |
+| `paper/` | the figures and the scripts that compute the numbers and figures |
 | `tests/` | offline checks of the analyses |
 | `pretests/` | feasibility tests run before the main experiments |
 | `out/` | raw data of every Q6 run on Qolab Start (`paper/runs.json` lists the six used in the paper) |
@@ -51,7 +82,7 @@ git clone https://github.com/Po-Yang/Transmon_readout_power_project.git final_pr
 ```bash
 .venv/bin/python ../final_project_tests/node/readout_trace.py --experiment thresholds              # build the QUA program only
 .venv/bin/python ../final_project_tests/node/readout_trace.py --experiment thresholds --execute    # run on the device
-.venv/bin/python ../final_project_tests/paper/reanalysis.py      # every number in the paper, offline
+.venv/bin/python ../final_project_tests/paper/reanalysis.py      # every number above, offline
 .venv/bin/python ../final_project_tests/paper/make_figures.py    # every figure, offline
 .venv/bin/python ../final_project_tests/tests/test_trace.py      # offline checks
 ```
@@ -64,8 +95,10 @@ The paper's data are from Q6 on Qolab Start. From 2026-12-15 the default qubit i
 2026-12-15, anharmonicity unknown). With `--qubit Q6` the scripts read the saved Qolab Start state, for offline checks only. Every
 strong pulse is 2 µs long on both qubits. Tests take `--qubit=Q6` or `--qubit=q2`.
 
-Runs on q2 (2026-12-15, 233 s of testbed time in all): `review` is valid (T1e 37 ± 4 µs after the pulse against
-T1 37 ± 3 µs; used in Appendix B of the paper), and so is `calib`. The `fdecay` run is not: its e–f pulse acted as a
+Runs on q2 (2026-12-15, 233 s of testbed time in all): `review` is valid and finds no faster |e⟩ decay after the pulse
+(T1e 37 ± 4 µs against T1 38 ± 4 µs; used in Appendix B of the paper). In `calib`, T1 (45 ± 5 µs) is valid, but the 2 µs
+probe is too short to resolve the resonator line of q2, so its linewidth and photon number are not, and `stark` and
+`thresholds` would need a new calibration first. The `fdecay` run is not valid either: its e–f pulse acted as a
 g–e π pulse (the qubit stays in |g⟩ at every delay, and the fitted e–f π amplitude equals that of x180), probably
 because the xy frequency update did not take effect on the testbed. This was not pursued.
 [`node/README.md`](node/README.md) covers reanalysis of saved runs and the QUAlibrate interface.

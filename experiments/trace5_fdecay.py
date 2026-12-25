@@ -1,7 +1,8 @@
 """Job 5: how a prepared |f> decays, read with the g/e readout only.
 
 Hypothesis (ii) says a level k decays to k-1 at k/T1, so |f> should decay at 2/T1 and always through |e>. The residual
-experiment found less population in |e> than that. Here the starting state is known, so the cascade is tested directly.
+experiment, as first analysed, found less population in |e> than that. Here the starting state is known, so the cascade is
+tested directly.
 
 Job 1  e-f spectroscopy over 270-330 MHz below the g-e line (h_gef_blobs job 1 on a finer grid)
 Job 2  e-f Rabi (h_gef_blobs job 2)
@@ -159,7 +160,7 @@ def analyse_decay(I, Q, out_dir):
     P = {key: float(is_e(*v).mean()) for key, v in block.items()}
     b, h = P["ref_g"], P["ref_e"]
     t1_y = np.array([P[("t1", t)] for t in T1_DELAYS_US])
-    t1 = tc.exp_fit(T1_DELAYS_US, t1_y, tc.binom_err(t1_y, T1_SHOTS), t0=60)
+    t1 = tc.exp_fit(T1_DELAYS_US, t1_y, tc.binom_err(t1_y, T1_SHOTS), b, tc.binom_err(b, REF_SHOTS))
     T1 = t1["T"]
     t = np.array(DELAYS_US)
     S = {r: np.array([P[("f", tt, r)] for tt in DELAYS_US]) for r in READS}

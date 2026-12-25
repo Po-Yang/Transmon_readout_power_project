@@ -9,7 +9,7 @@ import pathlib, sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "experiments"))
 import common
 
-RING_DOWN = 3000                 # ns, about 11 / kappa
+RING_DOWN = 3000                 # ns, about 6 / kappa
 # (amplitude relative to the calibrated readout, delay in ns); amplitude 0 leaves the pulse off
 SETTINGS = [(0, RING_DOWN), (1, RING_DOWN), (1.5, RING_DOWN), (2, RING_DOWN), (3, RING_DOWN), (4.5, RING_DOWN), (6.8, RING_DOWN),
             (6.8, 30_000), (6.8, 100_000), (6.8, 288_800), (0, RING_DOWN)]

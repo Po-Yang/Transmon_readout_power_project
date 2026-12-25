@@ -1,4 +1,4 @@
-"""Paper figures from the pinned runs of 2026-12-02 (runs.json) and out/analysis/paper_numbers.json (reanalysis.py).
+"""Figures from the pinned runs of 2026-12-02 (runs.json) and out/analysis/paper_numbers.json (reanalysis.py).
 No device access. Writes figs/fig{0..4}_*.pdf and .png (fig0 is the pulse-sequence schematic).
 
     cd qolab-start && .venv/bin/python ../final_project_tests/paper/reanalysis.py
@@ -144,25 +144,24 @@ def fig1():
 def fig2():
     r2 = report("thresholds")
     main = NUM["thresholds"]["0.25"]["floor_0.3"]
-    eps1, kap = NUM["stark"]["eps1"], r2["kappa"]
+    eps1, kap, cg = (NUM["calibration"][k] for k in ("eps1", "kappa_mhz", "center_g_mhz"))
     d0 = main["fixed"]["center"]
-    cg = r2["center_g"]
     offsets, amps = np.array(r2["offsets"]), np.array(r2["amps"])
     rise = np.array(r2["e_like"])
     err = np.sqrt(np.clip((rise + r2["baseline"]) * (1 - rise - r2["baseline"]), 1e-4, None) / 200)
     fig, ax = plt.subplots(1, 3, figsize=(W, 1.82), gridspec_kw=dict(width_ratios=[1.25, 1.25, 0.85]))
     for j, x in enumerate(offsets):
-        nbar = tc.steady_photons(eps1 * amps, x - d0, kap)
+        nbar = tc.photons(eps1 * amps, x - d0, kap, tc.STRONG_US)
         ax[0].errorbar(nbar, rise[j], yerr=err[j], fmt="o-", ms=2.5, lw=1, color=DIVERGING[j], label=f"{x - cg + 0.0:+.2f}".replace("-0.00", "0.00"))
-    ax[0].set_xscale("log"); ax[0].axhline(0.25, color=INK2, lw=0.8, ls=":")
-    ax[0].axvline(NUM["n_crit"], color=INK2, lw=0.8, ls="--"); ax[0].text(NUM["n_crit"] * 1.08, 0.40, "$n_\\mathrm{crit}$", color=INK2, fontsize=7)
-    ax[0].set_xlabel("$\\bar n$ (linear response)"); ax[0].set_ylabel("excess excited fraction")
+    ax[0].set_xscale("log"); ax[0].set_xlim(2.5, 6e4); ax[0].axhline(0.25, color=INK2, lw=0.8, ls=":")
+    ax[0].axvline(NUM["n_crit"], color=INK2, lw=0.8, ls="--"); ax[0].text(NUM["n_crit"] * 1.12, 0.62, "$n_\\mathrm{crit}$", color=INK2, fontsize=7)
+    ax[0].set_xlabel("peak $\\bar n$ (linear response)"); ax[0].set_ylabel("excess excited fraction")
     ax[0].legend(title="$\\Delta-\\Delta_g$ (MHz)", title_fontsize=6, ncol=1, loc="upper left", fontsize=5.8, handlelength=1.2, labelspacing=0.25, frameon=True, facecolor="white", edgecolor="none", framealpha=1, borderpad=0.25).set_zorder(5)
     xs, ys, es = (np.array(v) for v in zip(*NUM["thresholds"]["0.25"]["points"]))
     ax[1].errorbar(xs - cg, ys, yerr=es, fmt="o", color=INK, ms=3.5, label="measured", zorder=3)
     xx = np.linspace(offsets.min() - 0.05, offsets.max() + 0.05, 300)
     f1 = main["fixed"]
-    ax[1].plot(xx - cg, f1["y0_db"] + tc.lorentz_db(xx, f1["center"], kap), color=BLUE, label="Eq. (4), $\\kappa$ fixed")
+    ax[1].plot(xx - cg, f1["y0_db"] + tc.drive_db(xx, f1["center"], kap, tc.STRONG_US), color=BLUE, label="same peak $\\bar n$")
     flat = np.sum(ys / es ** 2) / np.sum(1 / es ** 2)
     ax[1].axhline(flat, color=ORANGE, ls=":", label="frequency independent")
     ax[1].axvline(0 - cg, color=INK2, lw=0.8, ls=":"); ax[1].text(-cg + 0.02, 2.4, "readout", color=INK2, fontsize=7)
@@ -172,15 +171,15 @@ def fig2():
     for lv in ("0.1", "0.25", "0.5"):
         e = NUM["thresholds"][lv]["floor_0.3"]
         n_list.append(e["n_th_fixed"]); sh.append(e["shift_from_g"]); she.append(e["shift_err"])
-    nn = np.linspace(0, 1400, 50)
+    nn = np.linspace(0, 2500, 50)
     ax[2].errorbar(n_list, sh, yerr=she, fmt="o", color=INK, ms=3.5)
     ax[2].plot(nn, NUM["kerr_mhz_per_photon"] * nn, "-", color=BLUE, lw=1.2, label="$K\\bar n$")
     pc = NUM["pull_curve"]
     ax[2].plot(pc["n"], pc["pull_median"], "--", color=AQUA, lw=1.2, label="full transmon")
     for x_, y_, e_, s_ in zip(n_list, sh, she, ("0.1", "0.25", "0.5")):
-        ax[2].annotate(s_, (x_, y_ - e_), textcoords="offset points", xytext=(0, -2), fontsize=6, color=INK2, ha="center", va="top")
-    ax[2].set_xlabel("$n_\\mathrm{th}$"); ax[2].set_ylabel("$\\Delta_0-\\Delta_g$ (MHz)"); ax[2].legend(loc="lower left", fontsize=6.2, handlelength=1.6)
-    ax[2].set_xlim(0, 1400); ax[2].set_ylim(-0.42, 0.02)
+        ax[2].annotate(s_, (x_, y_ + e_), textcoords="offset points", xytext=(0, 2), fontsize=6, color=INK2, ha="center", va="bottom")
+    ax[2].set_xlabel("$n_\\mathrm{th}$"); ax[2].set_ylabel("$\\Delta_0-\\Delta_g$ (MHz)"); ax[2].legend(loc="upper right", fontsize=6.2, handlelength=1.6)
+    ax[2].set_xlim(0, 2500); ax[2].set_ylim(-0.42, 0.06)
     for a_, s in zip(ax, "abc"):
         label(a_, s)
     fig.tight_layout(); save(fig, "fig2_thresholds")
@@ -201,12 +200,18 @@ def fig3():
         a_.plot(tt, c["R0"] * p[2:].sum(axis=0), "--", color=BLUE, lw=1, label="cascade, $p_{>e}$")
         a_.plot(tt, c["R0"] * p[1], "--", color=ORANGE, lw=1, label="cascade, $p_e$")
         a_.plot(tt, d["R0"] * np.exp(-tt / d["tau_us"]), "-", color=AQUA, lw=1, label="$\\pi$-immune level")
+        if a == A[-1]:                                                 # the cascade with a spread of starting levels, same T1
+            m = NUM["any_start"][0]["curve"]
+            a_.plot(m["t_us"], m["p_above_e"], ":", color=BLUE, lw=1.2)
+            a_.plot(m["t_us"], m["p_e"], ":", color=ORANGE, lw=1.2)
+            dotted, = a_.plot([], [], ":", color=INK2, lw=1.2)
+            a_.legend([dotted], ["cascade, several\nstarting levels"], loc="upper right", fontsize=5.5, borderaxespad=0.1, handlelength=1.6)
         a_.set_xscale("log"); a_.set_xlabel("$t$ ($\\mu$s)")
-        a_.set_title(f"$a$ = {a:.2g}", fontsize=7)                     # best j and chi^2 are in the caption
+        a_.set_title(f"$a$ = {a:.2g}", fontsize=7)
     ax[0].set_ylabel("population"); ax[0].set_ylim(-0.15, 1.12)
     ax[0].legend(loc="upper right", fontsize=5.5, labelspacing=0.2, borderaxespad=0.2)
-    fd = report("fdecay")
-    tf = np.array(fd["delays_us"]); pops = fd["populations"]; pr = fd["free"]["params"]; pc = fd["cascade"]["params"]
+    fd = NUM["fdecay"]
+    tf = np.array(fd["delays_us"]); pops = fd["populations"]; pc = fd["cascade_params"]
     tfine = np.geomspace(0.5, tf[-1], 300)
     import trace5_fdecay as t5
     names = t5.NAMES
@@ -222,7 +227,7 @@ def fig3():
 
 def fig4(height=2.15, fname="fig4_rivals", pdf=True):
     """Paper version by default; README version taller and PNG only."""
-    r4, d4 = report("rivals"), raw("rivals")
+    r4, d4 = NUM["spectroscopy_fits"], raw("rivals")
     f = np.round(np.arange(-2.5, 1.501, 0.1), 3)
     z = np.reshape(d4["I"], (5, len(f))) + 1j * np.reshape(d4["Q"], (5, len(f)))
     ref = r4["ref_g"]; ff = np.linspace(f[0], f[-1], 400)
@@ -234,9 +239,8 @@ def fig4(height=2.15, fname="fig4_rivals", pdf=True):
         a_.plot(f - cg, np.abs(z[k]) * 1e3, "o", color=INK, ms=2.5, label="after the pulse")
         mix = (1 - m["p_e"] - m["p_x"]) * tc.notch_from(ref, ff) + m["p_e"] * tc.notch_from(ref, ff, center=r4["ref_e"]["center"]) \
             + m["p_x"] * tc.notch_from(ref, ff, center=m["f_x"])
-        a_.plot(ff - cg, np.abs(mix) * 1e3, color=BLUE, lw=1.2, label="mixture, Eq. (8)")
-        C = ref["C"][0] + 1j * ref["C"][1]
-        sh = tc.notch(ff, C, ref["tau_us"], s["depth"], ref["phi"], s["center"], s["kappa"])
+        a_.plot(ff - cg, np.abs(mix) * 1e3, color=BLUE, lw=1.2, label="mixture of level populations")
+        sh = tc.notch_from(ref, ff, center=s["center"], kappa=s["kappa"], depth=s["depth"])
         a_.plot(ff - cg, np.abs(sh) * 1e3, "--", color=ORANGE, lw=1.2, label="one shifted dip")
         a_.axvline(m["f_x"] - cg, color=BLUE, lw=0.6, ls=":")
         a_.set_title(f"{e['delay_us']} $\\mu$s after the pulse", fontsize=7, pad=4)   # chi^2 values are in the caption

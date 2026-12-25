@@ -88,13 +88,16 @@ def solve(f_q, alpha, f_g, two_chi, n_ng=101, k_max=7):
 
 
 def _branch(E, nn, g, w_r, N, k0):
-    """Energy of the dressed state with N excitations that is mostly |k0, N - k0> (RWA, neighbouring couplings)."""
+    """Energy of the dressed state with N excitations that starts as |k0, N - k0> at g = 0 (RWA, neighbouring couplings).
+
+    The block is tridiagonal, so its levels never cross as g grows and the state keeps its place in the order. Picking the state
+    with the largest |k0> weight instead changes branch at about 1550 photons on Q6."""
     K = min(len(E), N + 1)
-    H = np.diag([E[k] + (N - k) * w_r for k in range(K)])
+    start = np.array([E[k] + (N - k) * w_r for k in range(K)])
+    H = np.diag(start)
     for k in range(K - 1):
         H[k, k + 1] = H[k + 1, k] = g * nn[k] * np.sqrt(N - k)
-    w, v = np.linalg.eigh(H)
-    return w[np.argmax(np.abs(v[k0]))]
+    return np.linalg.eigvalsh(H)[np.sum(start < start[k0])]
 
 
 def _two_chi_rwa(E, nn, g, w_r):
@@ -142,5 +145,5 @@ def kerr_with_counter_rotating(ej, ec, w_r, two_chi, n_levels=10, n_fock=14, ng=
 
 if __name__ == "__main__":
     import json
-    r = solve(5095.8, -298.1, 6403.1, -0.509)
+    r = solve(5095.8, -298.1, 6403.2, -0.489)
     print(json.dumps(r, indent=1))

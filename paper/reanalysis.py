@@ -4,14 +4,22 @@ Writes out/analysis/paper_numbers.json and prints a summary.
 
     cd qolab-start && .venv/bin/python ../final_project_tests/paper/reanalysis.py
 """
-import json, pathlib, sys
+import json, pathlib, sys, tempfile
 import numpy as np
+from scipy.linalg import expm
+from scipy.optimize import least_squares, nnls
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "experiments"))
 import common
 import trace_common as tc
+import trace1_calib as j1
 import trace1b_stark as jb
+import trace2_thresholds as j2
+import trace3_residual as j3
+import trace4_rivals as j4
+import trace5_fdecay as j5
+import trace6_review as j6
 import transmon_levels as tl
 
 RUNS = {k: common.OUT / v for k, v in json.loads((HERE / "runs.json").read_text()).items()}
@@ -21,12 +29,12 @@ rng = np.random.default_rng(763)
 OUT = {}
 
 calib = report("calib")
-used = calib["used"]
-cg, ce, kap = used["center_g"], used["center_e"], used["kappa"]
-two_chi, anharm = used["two_chi"], tc.ANHARM_MHZ["Q6"]
+anharm = tc.ANHARM_MHZ["Q6"]
 
 
-# ---------------- 1. ac-Stark calibration with one phase convention, plus systematics ----------------------------
+# ---------------- 1. calibration: the spectroscopy and both ac-Stark drives, fitted together --------------------------
+# Shared parameters: the line (gain, delay, depth, asymmetry), kappa, both resonances, and the drive rate eps1 at a = 1.
+# Every pulse starts with an empty resonator and is too short for the steady state, so the model follows the field in time.
 def stark_ratios():
     d = raw("stark")
     I, Q = np.reshape(d["ref_I"], (jb.REF_SHOTS, 2)), np.reshape(d["ref_Q"], (jb.REF_SHOTS, 2))
@@ -46,44 +54,77 @@ def stark_ratios():
     return out
 
 
-LENGTH = {"long": calib["readout_length_ns"] * 1e-3, "short": jb.SHORT_NS * 1e-3}
+LENGTH = {"long": tc.STRONG_US, "short": jb.SHORT_NS * 1e-3}
 RING = tc.RING_DOWN_NS * 1e-3
 ratios = stark_ratios()
+f_spec = np.array(j1.SPEC_OFFSETS_MHZ)
+z_spec = np.reshape(raw("calib")["spec_I"], (len(f_spec), 2)) + 1j * np.reshape(raw("calib")["spec_Q"], (len(f_spec), 2))
 
 
-def stark_fit(sign, cg_, ce_, kap_):
-    fits = {k: tc.fit_stark(a[1:], r[1:], e[1:], cg_, ce_, kap_, LENGTH[k], RING, sign=sign) for k, (a, r, e) in ratios.items()}
-    logn = np.array([np.log(fits[k]["n_g_x1"]) for k in fits])
-    w = np.array([1 / fits[k]["n_g_x1_rel_err"] ** 2 for k in fits])
-    return fits, float(np.exp(np.sum(w * logn) / np.sum(w))), float(1 / np.sqrt(np.sum(w)))
+def stark_model(key, sign, cg_, ce_, kap_, eps_):
+    """Coherence ratios at the nonzero amplitudes; phase and dephasing are proportional to the drive power."""
+    th, D = tc.stark_phase_and_dephasing(1.0, cg_, ce_, kap_, LENGTH[key], RING)
+    power = (eps_ * ratios[key][0][1:]) ** 2
+    return np.exp(power * (sign * 1j * th - D))
 
 
-best = None
-for sign in (1, -1):
-    fits, n1, rel = stark_fit(sign, cg, ce, kap)
-    total = sum(f["chi2"] for f in fits.values())
-    if best is None or total < best[0]:
-        best = (total, sign, fits, n1, rel)
-_, SIGN, fits, n1, n1_stat = best
-# systematics: kappa and both resonances drawn from their fit uncertainties
-samples = []
-for _ in range(60):
-    k_ = rng.normal(kap, used["kappa_err"])
-    g_ = rng.normal(cg, calib["spectroscopy"]["g"]["center_err"])
-    e_ = rng.normal(ce, calib["spectroscopy"]["e"]["center_err"])
-    samples.append(stark_fit(SIGN, g_, e_, k_)[1])
-n1_sys = float(np.std(np.log(samples)))
-n1_rel = float(np.hypot(n1_stat, n1_sys))
-eps1 = float(np.sqrt(n1 / tc.steady_photons(1.0, cg, kap)))
-z = 1 / ((1j * 2 * np.pi * cg + np.pi * kap) * (-1j * 2 * np.pi * ce + np.pi * kap))
-OUT["stark"] = dict(sign=SIGN, n_g_x1=n1, rel_stat=n1_stat, rel_sys=n1_sys, rel_total=n1_rel, eps1=eps1,
-                    per_length={k: dict(n_g_x1=f["n_g_x1"], rel=f["n_g_x1_rel_err"], n_e_x1=f["n_e_x1"], chi2=f["chi2"], dof=f["dof"],
-                                        amps=ratios[k][0].tolist(), visibility=np.abs(ratios[k][1]).tolist(), err=ratios[k][2].tolist(),
-                                        model=f["model"])
-                                for k, f in fits.items()},
-                    re_over_im_at_readout=float(z.real / abs(z.imag)), n_e_x1=float(tc.steady_photons(eps1, ce, kap)))
+def stark_residual(sign, cg_, ce_, kap_, eps_, keys=("long", "short")):
+    r = np.concatenate([(stark_model(k, sign, cg_, ce_, kap_, eps_) - ratios[k][1][1:]) / ratios[k][2][1:] for k in keys])
+    return np.concatenate((r.real, r.imag))
 
-# ---------------- 2. thresholds: criterion, error floor, Kerr pull, margin ------------------------------------------
+
+def calibrate(pulse_us):
+    """Joint fit with a probe line of this pulse length (None: steady state). The noise of the spectra is their scatter around
+    separate fits. Returns the best fit over the sign of the Stark phase."""
+    alone = [tc.fit_notch(f_spec, z_spec[:, s], pulse_us) for s in (0, 1)]
+    noise = np.sqrt(sum(a["cost"] * np.max(np.abs(z_spec[:, s])) ** 2 for s, a in enumerate(alone)) * 2 / (4 * len(f_spec) - 14))
+    scale = np.max(np.abs(z_spec))
+
+    def spectra(p):
+        m = np.stack([tc.notch(f_spec, (p[0] + 1j * p[1]) * scale, *p[2:5], c, p[7], pulse_us) for c in p[5:7]], axis=1)
+        r = ((m - z_spec) / noise).ravel()
+        return np.concatenate((r.real, r.imag))
+    a = alone[0]
+    p0 = [a["C"][0] / scale, a["C"][1] / scale, a["tau_us"], a["depth"], a["phi"], a["center"], alone[1]["center"], a["kappa"]]
+    best = None
+    for sign in (1, -1):
+        for eps0 in (15.0, 30.0, 45.0):
+            fit = least_squares(lambda p: np.concatenate((spectra(p), stark_residual(sign, *p[5:9]))), p0 + [eps0],
+                                x_scale=[0.1, 0.1, 0.02, 0.1, 0.1, 0.05, 0.05, 0.1, 5.0])
+            if best is None or fit.cost < best[0].cost:
+                best = (fit, sign)
+    fit, sign = best
+    chi2_spec = float(np.sum(spectra(fit.x) ** 2))
+    return dict(p=fit.x, cov=np.linalg.inv(fit.jac.T @ fit.jac), sign=sign, chi2_spec=chi2_spec, dof_spec=4 * len(f_spec) - 8,
+                chi2_stark=float(2 * fit.cost - chi2_spec), dof_stark=2 * sum(len(ratios[k][0]) - 1 for k in ratios) - 1, alone=alone)
+
+
+CAL = calibrate(tc.STRONG_US)
+cg, ce, kap, eps1 = (float(v) for v in CAL["p"][5:9])
+sg, se, sk, seps = (float(v) for v in np.sqrt(np.diag(CAL["cov"]))[5:9])
+two_chi = ce - cg
+draws = rng.multivariate_normal(CAL["p"][5:9], CAL["cov"][5:9, 5:9], 2000)
+photons_g = lambda c, k, e: tc.photons(e, c, k, tc.STRONG_US)     # |g>, readout frequency, a = 1, 2 us pulse
+n1 = float(photons_g(cg, kap, eps1))
+n1_rel = float(np.std([np.log(photons_g(c, k, e)) for c, _, k, e in draws]))
+steady = calibrate(None)                                         # what the steady-state line would give, for comparison
+per_length = {}
+for key, (a_, r_, e_) in ratios.items():                         # each drive alone, with the line of the joint fit
+    alone_ = least_squares(lambda q: stark_residual(CAL["sign"], cg, ce, kap, q[0], (key,)), [eps1])
+    e1 = float(alone_.x[0]); rel = float(2 / np.sqrt((alone_.jac.T @ alone_.jac)[0, 0]) / e1)
+    per_length[key] = dict(n_g_x1=float(photons_g(cg, kap, e1)), rel=rel, chi2=float(2 * alone_.cost), dof=2 * len(a_) - 3,
+                           amps=a_.tolist(), visibility=np.abs(r_).tolist(), err=e_.tolist(),
+                           model=[[float(x.real), float(x.imag)] for x in stark_model(key, CAL["sign"], cg, ce, kap, eps1)])
+OUT["calibration"] = dict(
+    kappa_mhz=kap, kappa_err=sk, center_g_mhz=cg, center_g_err=sg, center_e_mhz=ce, center_e_err=se, two_chi_mhz=two_chi,
+    two_chi_err=float(np.std(draws[:, 1] - draws[:, 0])), eps1=eps1, eps1_err=seps, n_g_x1=n1, n_g_x1_rel=n1_rel,
+    n_e_x1_largest=float(tc.photons(eps1, ce, kap, tc.STRONG_US)), n_e_x1_at_end=float(tc.photons(eps1, ce, kap, tc.STRONG_US, at_end=True)),
+    **{k: CAL[k] for k in ("sign", "chi2_spec", "dof_spec", "chi2_stark", "dof_stark")},
+    spectroscopy_alone={s: {k: CAL["alone"][i][k] for k in ("center", "center_err", "kappa", "kappa_err")} for i, s in enumerate("ge")},
+    steady_state_line=dict(kappa_mhz=float(steady["p"][7]), **{k: steady[k] for k in ("chi2_spec", "chi2_stark")}))
+OUT["stark"] = dict(sign=CAL["sign"], eps1=eps1, per_length=per_length)
+
+# ---------------- 2. thresholds: criterion, error floor, pull of the resonator, margin -------------------------------
 thr = report("thresholds")
 offsets, amps = np.array(thr["offsets"]), np.array(thr["amps"])
 P = np.array(thr["e_like"]) + thr["baseline"]                     # excited-like fraction per (offset, amplitude)
@@ -91,7 +132,7 @@ N_SHOTS = 200
 kerr_formula = two_chi ** 2 / (4 * anharm)                        # MHz per photon, lowest order (black box, Nigg et al.)
 # full transmon (charge basis): levels, g, n_crit; resonator pull from the joint RWA diagonalisation
 TL = tl.solve(calib["f_q_mhz"], anharm, calib["f_r_mhz"] + cg, two_chi)
-_n_grid = np.unique(np.concatenate([np.linspace(0, 1500, 31), [1.0]])).astype(int)
+_n_grid = np.unique(np.concatenate([np.linspace(0, 2600, 53), [1.0]])).astype(int)
 PULL = tl.pull_curve(TL["ej"], TL["ec"], TL["w_r_bare"], two_chi, _n_grid)
 K_CR, G_CR = tl.kerr_with_counter_rotating(TL["ej"], TL["ec"], TL["w_r_bare"], two_chi)
 kerr = PULL["K"]                                                  # MHz per photon at small n, same model as the curve
@@ -110,60 +151,74 @@ def thresholds(level):
     return pts
 
 
+def n_at_threshold(f, k=None):
+    """Photons at the fitted threshold on the shifted resonance (linear response, largest number during the pulse)."""
+    return float(tc.photons(eps1 * 10 ** (f["y0_db"] / 20), 0.0, k or kap, tc.STRONG_US))
+
+
 OUT["thresholds"] = {}
 for level in (0.1, 0.25, 0.5):
     pts = thresholds(level)
     xs, ys, es = (np.array(v) for v in zip(*pts))
     entry = dict(n_points=len(pts), points=[list(map(float, p)) for p in pts])
     for floor in (0.0, 0.3):
-        f = tc.fit_thresholds(xs, ys, es, kap, floor_db=floor)
-        ff = tc.fit_thresholds(xs, ys, es, kap, free_kappa=True, floor_db=floor)
-        n_th = float(tc.steady_photons(eps1 * 10 ** (f["y0_db"] / 20), 0.0, kap))
-        entry[f"floor_{floor}"] = dict(fixed=f, free=ff, n_th_fixed=n_th,
-                                       n_th_free=float(tc.steady_photons(eps1 * 10 ** (ff["y0_db"] / 20), 0.0, ff["kappa"])),
-                                       shift_from_g=f["center"] - cg, shift_err=float(np.hypot(f["center_err"], calib["spectroscopy"]["g"]["center_err"])),
+        f = tc.fit_thresholds(xs, ys, es, kap, tc.STRONG_US, floor_db=floor)
+        ff = tc.fit_thresholds(xs, ys, es, kap, tc.STRONG_US, free_kappa=True, floor_db=floor)
+        n_th = n_at_threshold(f)
+        entry[f"floor_{floor}"] = dict(fixed=f, free=ff, n_th_fixed=n_th, n_th_free=n_at_threshold(ff, ff["kappa"]),
+                                       shift_from_g=f["center"] - cg, shift_err=float(np.hypot(f["center_err"], sg)),
                                        kerr_shift=kerr * n_th, exact_shift=exact_pull(n_th))
+    c0 = entry["floor_0.3"]["fixed"]["center"]
+    per_offset = tc.photons(eps1 * 10 ** (ys / 20), xs - c0, kap, tc.STRONG_US)
+    entry["n_th_per_offset"] = per_offset.tolist()
+    entry["n_th_spread"] = float(np.std(np.log(per_offset)))
+    # the same fit with the steady-state photon number, and with the number left at the end of the pulse
+    entry["other_photon_numbers"] = dict(steady_state=tc.fit_thresholds(xs, ys, es, kap, 100.0, at_end=True),
+                                         end_of_pulse=tc.fit_thresholds(xs, ys, es, kap, tc.STRONG_US, at_end=True))
+    # margin at the readout frequency (offset 0): model, and interpolation between the two neighbouring measured offsets
+    k = int(np.searchsorted(xs, 0.0))
+    entry["margin_db"] = dict(model=entry["floor_0.3"]["fixed"]["y0_db"] + float(tc.drive_db(0.0, c0, kap, tc.STRONG_US)),
+                              interpolated=float(np.interp(0.0, xs[k - 1:k + 1], ys[k - 1:k + 1])), neighbours=[float(xs[k - 1]), float(xs[k])])
     OUT["thresholds"][str(level)] = entry
-main = OUT["thresholds"]["0.25"]["floor_0.3"]
-fixed = main["fixed"]
-# margin at the readout frequency (offset 0): model, and interpolation between the two neighbouring measured offsets
-model_db = fixed["y0_db"] + float(tc.lorentz_db(0.0, fixed["center"], kap))
-pts = OUT["thresholds"]["0.25"]["points"]
-xs = np.array([p[0] for p in pts]); ys = np.array([p[1] for p in pts])
-k = int(np.searchsorted(xs, 0.0))
-interp_db = float(np.interp(0.0, xs[k - 1:k + 1], ys[k - 1:k + 1]))
-OUT["margin_db"] = dict(model=model_db, interpolated=interp_db, neighbours=[float(xs[k - 1]), float(xs[k])])
-OUT["margin_db_by_criterion"] = {}
-for lv, e in OUT["thresholds"].items():                            # same two estimates for the 0.1 and 0.5 criteria
-    f_ = e["floor_0.3"]["fixed"]
-    px = np.array([p[0] for p in e["points"]]); py = np.array([p[1] for p in e["points"]])
-    k_ = int(np.searchsorted(px, 0.0))
-    OUT["margin_db_by_criterion"][lv] = dict(model=f_["y0_db"] + float(tc.lorentz_db(0.0, f_["center"], kap)),
-                                             interpolated=float(np.interp(0.0, px[k_ - 1:k_ + 1], py[k_ - 1:k_ + 1])))
 OUT["readout_minus_fg_mhz"] = -cg                                 # the readout drives this far from the |g> resonance
-OUT["n_at_readout"] = dict(low_power=n1, on_shifted_resonance=float(tc.steady_photons(eps1, 0.0 - fixed["center"], kap)))
+OUT["n_at_readout"] = dict(low_power=n1, on_shifted_resonance=float(photons_g(OUT["thresholds"]["0.25"]["floor_0.3"]["fixed"]["center"], kap, eps1)))
 OUT["kerr_mhz_per_photon"] = kerr
 OUT["kerr_formula_mhz_per_photon"] = kerr_formula
 OUT["kerr_counter_rotating_mhz_per_photon"] = K_CR
 OUT["pull_curve"] = PULL
-OUT["kappa_job4_reference"] = report("rivals")["ref_g"]["kappa"]
-OUT["n_crit_ladder"], OUT["g_mhz_ladder"] = calib["n_crit"], calib["g_mhz"]   # chi = g^2 alpha / (delta (delta + alpha))
 OUT["transmon"] = TL
 OUT["n_crit"], OUT["g_mhz"] = TL["n_crit"], TL["g"]
+delta = calib["f_q_mhz"] - (calib["f_r_mhz"] + cg)                # ladder approximation: chi = g^2 alpha / (delta (delta + alpha))
+g_ladder = float(np.sqrt(0.5 * two_chi * delta * (delta + anharm) / anharm))
+OUT["n_crit_ladder"], OUT["g_mhz_ladder"] = (delta / (2 * g_ladder)) ** 2, g_ladder
 
-# ---------------- 3. residual: fits on the raw fractions S0, S1; return time --------------------------------------
+# ---------------- 3. T1 of every run, with the floor tied to that run's |g> reading ------------------------------------
 res = report("residual")
-t = np.array(res["delays_us"]); b, h = res["b"], res["h"]; T1, T1e = res["T1"]["T"], res["T1"]["err"]
-NS = 150
+fd_saved = report("fdecay")
+t1_runs = dict(calib=(calib["T1"], calib["ref_e_like"][0], j1.T1_SHOTS, j1.REF_SHOTS), thresholds=(thr["T1"], thr["baseline"], j2.T1_SHOTS, 1.5 * j2.REF_SHOTS),
+               residual=(res["T1"], res["b"], j3.T1_SHOTS, 1.5 * j3.REF_SHOTS), rivals=(report("rivals")["T1"], 0.0, None, None),
+               fdecay=(fd_saved["T1"], fd_saved["b"], j5.T1_SHOTS, j5.REF_SHOTS))
+OUT["T1"] = {}
+for name, (saved, floor, shots, ref_shots) in t1_runs.items():
+    y = np.array(saved["projected"] if shots is None else saved["e_like"])       # rivals: averaged I/Q on the g-e axis, scatter 0.02
+    err = np.full(len(y), 0.02) if shots is None else tc.binom_err(y, shots)
+    fit = tc.exp_fit(saved["delays_us"], y, err, floor, 0.02 if shots is None else tc.binom_err(floor, ref_shots))
+    miss = (y - fit["a"] * np.exp(-np.array(saved["delays_us"]) / fit["T"]) - fit["b"]) / err
+    k = int(np.argmax(np.abs(miss)))
+    OUT["T1"][name] = dict(fit, largest_miss=dict(delay_us=saved["delays_us"][k], in_counting_errors=float(miss[k])),
+                           saved_free_floor=dict(T=saved["T"], err=saved["err"], b=saved["b"]))
+w_ = np.array([1 / v["err"] ** 2 for v in OUT["T1"].values()]); T_ = np.array([v["T"] for v in OUT["T1"].values()])
+OUT["T1_day_mean"] = dict(T=float(np.sum(w_ * T_) / np.sum(w_)), err=float(1 / np.sqrt(np.sum(w_))), chi2=float(np.sum(w_ * (T_ - np.sum(w_ * T_) / np.sum(w_)) ** 2)),
+                          dof=len(T_) - 1)
 
-
-REF_N = 450                                                        # 300 + 150 shots for each of the g and e references
+# ---------------- 4. residual: fits on the raw fractions S0, S1; return time --------------------------------------
+t = np.array(res["delays_us"]); b, h = res["b"], res["h"]; T1, T1e = OUT["T1"]["residual"]["T"], OUT["T1"]["residual"]["err"]
+NS, REF_N = j3.N_SHOTS, j3.REF_SHOTS * 3 // 2                      # 300 + 150 shots for each of the g and e references
 
 
 def fit_S(S0, S1):
     """Cascade and pi-immune level fitted to S0, S1 with binomial errors; b, h (and T1 for the cascade) are fitted within
     their own errors, so the reference uncertainty reaches every point."""
-    from scipy.optimize import least_squares
     e0, e1 = tc.binom_err(S0, NS), tc.binom_err(S1, NS)
     y = np.concatenate((S0, S1)); s = np.concatenate((e0, e1))
     pri = dict(b=(b, float(tc.binom_err(b, REF_N))), h=(h, float(tc.binom_err(h, REF_N))), T1=(T1, T1e))
@@ -173,28 +228,68 @@ def fit_S(S0, S1):
     out = {}
     rows = []
     for j in range(1, 13):
-        def res(p):
+        def resid(p):
             R0, bb, hh, T = p
             P = tc.cascade_populations(t, j, T)
             pg, pe = 1 - R0 * (1 - P[0]), R0 * P[1]
             prior = [(bb - pri["b"][0]) / pri["b"][1], (hh - pri["h"][0]) / pri["h"][1], (T - pri["T1"][0]) / pri["T1"][1]]
             return np.concatenate(((reads(pg, pe, bb, hh) - y) / s, prior))
-        r = least_squares(res, [0.8, b, h, T1], bounds=([0, 0, 0.3, 0.3 * T1], [1.2, 0.5, 1, 3 * T1]))
+        r = least_squares(resid, [0.8, b, h, T1], bounds=([0, 0, 0.3, 0.3 * T1], [1.2, 0.5, 1, 3 * T1]))
         rows.append(dict(j=j, R0=float(r.x[0]), b=float(r.x[1]), h=float(r.x[2]), T1=float(r.x[3]), chi2=float(2 * r.cost)))
     out["cascade"] = min(rows, key=lambda r: r["chi2"]); out["cascade"]["dof"] = 2 * len(t) + 3 - 4
+    fine = tc.cascade_populations(np.linspace(0, t[-1], 1401), out["cascade"]["j"], out["cascade"]["T1"])
+    out["cascade"]["p_e_max"] = float(out["cascade"]["R0"] * fine[1].max())
     best = None
     for tau0 in (30, 100, 300):
-        def res(p):
+        def resid(p):
             R0, tau, bb, hh = p
             pg, pe = 1 - R0 * np.exp(-t / tau), np.zeros_like(t)
             prior = [(bb - pri["b"][0]) / pri["b"][1], (hh - pri["h"][0]) / pri["h"][1]]
             return np.concatenate(((reads(pg, pe, bb, hh) - y) / s, prior))
-        r = least_squares(res, [0.8, tau0, b, h], bounds=([0, 3, 0, 0.3], [1.2, 5000, 0.5, 1]))
+        r = least_squares(resid, [0.8, tau0, b, h], bounds=([0, 3, 0, 0.3], [1.2, 5000, 0.5, 1]))
         if best is None or r.cost < best.cost:
             best = r
     out["dark"] = dict(R0=float(best.x[0]), tau_us=float(best.x[1]), b=float(best.x[2]), h=float(best.x[3]), chi2=float(2 * best.cost),
                        dof=2 * len(t) + 2 - 4)
     return out
+
+
+LEVELS = 13                                                       # levels 0 to 12
+
+
+def ladder(T, times):
+    """Populations [time, level, starting level] of a ladder in which level k decays to k - 1 at the rate k / T."""
+    G = np.zeros((LEVELS, LEVELS))
+    for k in range(1, LEVELS):
+        G[k, k] -= k / T; G[k - 1, k] += k / T
+    return np.array([expm(G * u) for u in times])
+
+
+def fit_any_start(S0, S1, T, upper, without=None, n_sim=300):
+    """Cascade at rates k / T with any mixture of starting levels (a convex problem, solved by non-negative least squares).
+    upper: excited-like fraction of the levels above |e>. without: a delay (us) left out of the fit. p: share of data sets
+    simulated from this fit, with counting noise only, that fit worse than the measured one."""
+    y = np.concatenate((S0, S1)); s = tc.binom_err(y, NS)
+    if without is not None:
+        s = np.where(np.tile(t, 2) == without, 1e3, s)
+    pop = ladder(T, t)
+    pg, pe, ph = pop[:, 0], pop[:, 1], pop[:, 2:].sum(axis=1)
+    A = np.concatenate((b * pg + h * pe + upper * ph, h * pg + b * pe + upper * ph))
+    big = 1e4                                                     # weight of the constraint that the starting shares add to 1
+    M = np.vstack((A / s[:, None], big * np.ones(LEVELS)))
+
+    def solve(data):
+        w = nnls(M, np.concatenate((data / s, [big])), maxiter=40000)[0]
+        return w, float(np.sum(((A @ w - data) / s) ** 2))
+    w, chi2 = solve(y)
+    m = A @ w
+    fine = np.geomspace(t[0], t[-1], 120)
+    curve = ladder(T, fine) @ w
+    sim = [solve(rng.binomial(NS, np.clip(m, 0, 1)) / NS)[1] for _ in range(n_sim)]
+    return dict(T1=float(T), upper=float(upper), without_us=without, chi2=chi2, n_points=len(y) - (0 if without is None else 2),
+                p=float(np.mean(np.array(sim) >= chi2)), chi2_by_delay=(((m - y) / s) ** 2).reshape(2, -1).sum(axis=0).tolist(),
+                start=w.tolist(), mean_start=float(w @ np.arange(LEVELS)), p_e=(pe @ w).tolist(),
+                p_e_max=float(curve[:, 1].max()), curve=dict(t_us=fine.tolist(), p_e=curve[:, 1].tolist(), p_above_e=curve[:, 2:].sum(axis=1).tolist()))
 
 
 def return_time(S0):
@@ -212,31 +307,45 @@ for a, e in res["per_amp"].items():
         b_ = rng.normal(b, tc.binom_err(b, REF_N)); h_ = rng.normal(h, tc.binom_err(h, REF_N))
         x = (rng.binomial(NS, np.clip(S0, 0, 1)) / NS - b_) / (h_ - b_)
         boot.append(float((x[0] * t[0] + np.trapezoid(x, t)) / x[0]))
-    f = fit_S(S0, S1)
+    k = int(np.argmax(e["p_e"]))
     OUT["residual"]["per_amp"][a] = dict(return_time_us=tr, return_time_err=float(np.std(boot)), return_over_T1=tr / T1,
                                          return_over_T1_err=float(np.hypot(np.std(boot) / T1, tr * T1e / T1 ** 2)),
-                                         p_e_max=float(np.max(e["p_e"])), p_e_max_at=float(t[int(np.argmax(e["p_e"]))]),
-                                         initial=float(e["p_h"][0] + e["p_e"][0]), fits_S=f)
+                                         p_e_max=float(e["p_e"][k]), p_e_max_err=float(e["err_e"][k]), p_e_max_at=float(t[k]),
+                                         initial=float(e["p_h"][0] + e["p_e"][0]), fits_S=fit_S(S0, S1))
 OUT["harmonic"] = {j: float(sum(1 / k for k in range(1, j + 1))) for j in range(1, 7)}
 
-# ---------------- 4. spectroscopy against the residual and the computed level pulls ---------------------------------
-riv = report("rivals")
+# a = 6.8: cascades with a spread of starting levels, and cascades with one changed rate (the fits of trace6_review)
 top = res["per_amp"][str(res["amps"][-1])]
+S0, S1 = np.array(top["S0"]), np.array(top["S1"])
+OUT["any_start"] = [fit_any_start(S0, S1, T, up, w) for T in (T1, OUT["T1_day_mean"]["T"]) for up in (h, 0.98) for w in (None, 160)]
+for e in OUT["any_start"][1:]:
+    del e["curve"]                                                # the figure draws the first one: this run's T1, upper levels read like |e>
+assert (j3.N_SHOTS, j3.REF_SHOTS) == (j6.RES_SHOTS, j6.REF_SHOTS), "trace6 fits assume the shot counts of trace3"
+ext = {}
+for t1_err, tag in ((T1e, "T1_within_error"), (0.5, "T1_fixed")):
+    ext[tag] = {kind: j6.fit_extended(res["delays_us"], S0, S1, b, h, T1, t1_err, kind) for kind in ("ladder",) + j6.KINDS}
+OUT["extended_cascade"] = ext
+
+# ---------------- 5. resonator spectra after the pulse, against the residual and the computed level pulls -----------
+d = raw("rivals")
+f_probe = np.array(j4.PROBE_OFFSETS_MHZ)
+z_probe = np.reshape(d["I"], (len(j4.CONDITIONS), -1)) + 1j * np.reshape(d["Q"], (len(j4.CONDITIONS), -1))
+riv, _ = j4.fit_spectra(f_probe, z_probe)
 p_h, p_e = np.array(top["p_h"]), np.array(top["p_e"])
 eh, ee = np.array(top["err_h"]), np.array(top["err_e"])
-g_mhz, delta = calib["g_mhz"], calib["f_q_mhz"] - (calib["f_r_mhz"] + cg)
 
 
 def chi_j(j):                                                     # chi_{j,j+1} = g^2 (j+1) / (w_{j,j+1} - w_r), w_{j,j+1} ~ w_q + j alpha
-    return g_mhz ** 2 * (j + 1) / (delta + j * anharm)
+    return g_ladder ** 2 * (j + 1) / (delta + j * anharm)
 
 
 f_level = [(-chi_j(0) if k == 0 else chi_j(k - 1) - chi_j(k)) for k in range(7)]
 pulls = {k: float(f_level[k] - f_level[0]) for k in range(1, 7)}
 pulls["bare"] = float(-f_level[0])
 OUT["level_pulls_ladder_mhz"] = pulls
-OUT["level_pulls_mhz"] = {str(k): dict(min=TL["pull_min"][k], max=TL["pull_max"][k], median=TL["pull_median"][k]) for k in range(1, 4)}
+OUT["level_pulls_mhz"] = {str(k): dict(min=TL["pull_min"][k], max=TL["pull_max"][k], median=TL["pull_median"][k]) for k in range(1, 8)}
 OUT["level_pulls_mhz"]["bare"] = dict(min=TL["bare_min"], max=TL["bare_max"], median=0.5 * (TL["bare_min"] + TL["bare_max"]))
+OUT["spectroscopy_fits"] = riv
 OUT["spectroscopy"] = {}
 for name, e in riv["after"].items():
     tt = e["delay_us"]
@@ -249,48 +358,35 @@ for name, e in riv["after"].items():
                                      chi2_mixture=e["mixture"]["chi2"], chi2_single=e["shifted"]["chi2"], chi2_unchanged=e["chi2_unchanged"],
                                      dof=e["mixture"]["dof"])
 
-# ---------------- 4a. what a cascade would do from the 100 us state, if the dip there were levels 2 and 3 -------------
-def cascade_pe_peak(pe0, p2, p3, T1_us, tmax=400.0, dt=0.1):
-    P = np.array([0.0, pe0, p2, p3])
-    peak = (pe0, 0.0)
-    for s in np.arange(dt, tmax, dt):
-        d = np.zeros(4)
-        for k in (1, 2, 3):
-            d[k] -= k * P[k] / T1_us; d[k - 1] += k * P[k] / T1_us
-        P = P + d * dt
-        if P[1] > peak[0]:
-            peak = (float(P[1]), float(s))
-    return peak
-
-
-s100 = OUT["spectroscopy"]["after_100"]
-L2, L3 = OUT["level_pulls_mhz"]["2"]["median"], OUT["level_pulls_mhz"]["3"]["median"]
+# what a cascade would do from the 100 us state, if the dip there were levels 2 and 3
+u_later = lambda later: np.exp(-(later - 100.0) / T1)
 k100 = int(np.searchsorted(t, 100))
 pe100, ph100 = float(p_e[k100]), float(p_h[k100])
+L2, L3, fx100 = (OUT["level_pulls_mhz"]["2"]["median"], OUT["level_pulls_mhz"]["3"]["median"], OUT["spectroscopy"]["after_100"]["f_x_minus_fg"])
 rows = []
-for fx in (s100["f_x_minus_fg"] - s100["f_x_err"], s100["f_x_minus_fg"], s100["f_x_minus_fg"] + s100["f_x_err"], L3):
-    x = float(np.clip((fx - L3) / (L2 - L3), 0, 1))                 # share in level 2 if the dip is the weighted mean
-    pk, at = cascade_pe_peak(pe100, ph100 * x, ph100 * (1 - x), T1)
-    rows.append(dict(f_x=float(fx), share_level2=x, p_e_peak=pk, after_us=at))
-OUT["cascade_from_100us"] = dict(p_e_100=pe100, p_above_e_100=ph100, T1_us=T1, rows=rows,
-                                 measured_p_e_later=[float(v) for v in p_e[k100:]], measured_p_above_e_later=[float(v) for v in p_h[k100:]],
-                                 t_later=[float(v) for v in t[k100:]])
+for name, x in (("level 2", 1.0), ("weighted mean", float(np.clip((fx100 - L3) / (L2 - L3), 0, 1))), ("level 3", 0.0)):   # x: share in level 2
+    u = u_later(t[k100:])
+    pe_ = pe100 * u + ph100 * (x * 2 * u * (1 - u) + (1 - x) * 3 * u * (1 - u) ** 2)
+    ph_ = ph100 * (x * u ** 2 + (1 - x) * (3 * u ** 2 * (1 - u) + u ** 3))
+    rows.append(dict(start=name, share_level2=x, p_e=pe_.tolist(), p_above_e=ph_.tolist()))
+OUT["cascade_from_100us"] = dict(T1_us=T1, t=t[k100:].tolist(), rows=rows, measured_p_e=p_e[k100:].tolist(), err_p_e=ee[k100:].tolist(),
+                                 measured_p_above_e=p_h[k100:].tolist(), err_p_above_e=eh[k100:].tolist())
 
-# ---------------- 4b. prepared |f> decay, and the bias it implies for Eq. (7) ---------------------------------------
-fd = report("fdecay")
+# ---------------- 6. prepared |f> decay, analysed again with its own held-floor T1; the bias it implies for p_e -------
+j3d = np.load(RUNS["fdecay"] / "job3_decay.npz", allow_pickle=True)
+fd = j5.analyse_decay(j3d["I"], j3d["Q"], pathlib.Path(tempfile.mkdtemp()))
 pf_ = fd["free"]["params"]
 scf = float(np.sqrt(max(fd["free"]["chi2"] / fd["free"]["dof"], 1.0)))
 ef_ = {k: scf * v for k, v in fd["free"]["errors"].items()}
-delta_h = pf_["hf"] - pf_["h"]
-a_top = str(res["amps"][-1])
-p_above_100 = float(np.interp(100, t, res["per_amp"][a_top]["p_h"]))
-OUT["fdecay"] = dict(anharm_mhz=fd["anharm_used_mhz"], a_pi=fd["a_pi_used"], pf0=pf_["pf0"], pf0_err=ef_.get("pf0"), G_f_T1=fd["G_f_T1"],
+p_above_100 = float(np.interp(100, t, p_h))
+OUT["fdecay"] = dict(anharm_mhz=fd_saved["anharm_used_mhz"], a_pi=fd_saved["a_pi_used"], pf0=pf_["pf0"], pf0_err=ef_.get("pf0"), G_f_T1=fd["G_f_T1"],
                      G_f_T1_err=scf * fd["G_f_T1_err"], beta=fd["beta"], beta_err=scf * fd["beta_err"], error_scale=scf, h_f=pf_["hf"], h_f_err=ef_.get("hf"), h_fit=pf_["h"],
                      T1=pf_["T1"], T1_err=ef_.get("T1"), chi2_free=fd["free"]["chi2"], dof_free=fd["free"]["dof"], chi2_cascade=fd["cascade"]["chi2"],
-                     dof_cascade=fd["cascade"]["dof"], p_e_max=float(max(fd["populations"]["p_e"])),
-                     p_e_bias_at_100us=float(-delta_h * p_above_100 / (h - b)), p_above_e_at_100us=p_above_100)
+                     dof_cascade=fd["cascade"]["dof"], p_e_max=float(max(fd["populations"]["p_e"])), delays_us=fd["delays_us"], populations=fd["populations"],
+                     cascade_params=fd["cascade"]["params"], p_e_bias_at_100us=float(-(pf_["hf"] - pf_["h"]) * p_above_100 / (h - b)),
+                     p_above_e_at_100us=p_above_100)
 
-# ---------------- 5. SNR with robust widths ------------------------------------------------------------------------
+# ---------------- 7. SNR with robust widths ------------------------------------------------------------------------
 d = raw("calib")
 samps = calib["snr_vs_power"]["amps"]
 I = np.reshape(d["snr_I"], (-1, len(samps), 2)); Q = np.reshape(d["snr_Q"], (-1, len(samps), 2))
@@ -305,54 +401,55 @@ for k, a in enumerate(samps):
 OUT["snr_robust"] = snr_rows
 OUT["fidelity"] = dict(zip(map(str, samps), calib["snr_vs_power"]["fidelity"]))
 
-# ---------------- extended cascades at the power limit (H2; the fits of trace6_review) ----------------------------------
-import trace3_residual as j3
-import trace6_review as j6
-assert (j3.N_SHOTS, j3.REF_SHOTS) == (j6.RES_SHOTS, j6.REF_SHOTS), "trace6 fits assume the shot counts of trace3"
-ext = {}
-for t1_err, tag in ((res["T1"]["err"], "T1_within_error"), (0.5, "T1_fixed")):
-    ext[tag] = {kind: j6.fit_extended(res["delays_us"], np.array(top["S0"]), np.array(top["S1"]), res["b"], res["h"],
-                                      res["T1"]["T"], t1_err, kind) for kind in ("ladder",) + j6.KINDS}
-OUT["extended_cascade"] = ext
-
 (common.OUT / "analysis").mkdir(exist_ok=True)
 (common.OUT / "analysis" / "paper_numbers.json").write_text(json.dumps(OUT, indent=1, default=float))
 
 # ---------------- summary ---------------------------------------------------------------------------------------------
-for tag, fits in OUT["extended_cascade"].items():
-    print(f"extended cascades at a={res['amps'][-1]} ({tag}):",
-          {k: (f["j"], round(f["x"], 2), round(f["x_err"], 2), round(f["T1"]), round(f["chi2"], 1)) for k, f in fits.items()})
-s = OUT["stark"]
-print(f"Stark (sign {s['sign']:+d} for both): n_g(x1) = {s['n_g_x1']:.0f} +- {100 * s['rel_stat']:.0f}% stat +- {100 * s['rel_sys']:.0f}% sys "
-      f"= {100 * s['rel_total']:.0f}%; per length " + ", ".join(f"{k} {v['n_g_x1']:.0f} (chi2 {v['chi2']:.1f}/{v['dof']})" for k, v in s["per_length"].items())
-      + f"; n_e {s['n_e_x1']:.0f}; Re/Im at readout {s['re_over_im_at_readout']:.2f}")
+c = OUT["calibration"]
+print(f"calibration: kappa/2pi {c['kappa_mhz']:.3f}+-{c['kappa_err']:.3f} MHz, |g> {c['center_g_mhz']:+.3f}, |e> {c['center_e_mhz']:+.3f}, 2chi {c['two_chi_mhz']:+.3f}+-{c['two_chi_err']:.3f}; "
+      f"chi2 spectroscopy {c['chi2_spec']:.0f}/{c['dof_spec']}, Stark {c['chi2_stark']:.1f}/{c['dof_stark']}; eps1 {c['eps1']:.2f}+-{c['eps1_err']:.2f} rad/us; "
+      f"photons at a = 1 after 2 us: {c['n_g_x1']:.0f}+-{100 * c['n_g_x1_rel']:.0f}% (|g>), {c['n_e_x1_at_end']:.0f} (|e>); per Stark drive "
+      + ", ".join(f"{k} {v['n_g_x1']:.0f}+-{100 * v['rel']:.0f}% (chi2 {v['chi2']:.1f}/{v['dof']})" for k, v in OUT["stark"]["per_length"].items()))
+s = c["steady_state_line"]
+print(f"  steady-state line instead: kappa {s['kappa_mhz']:.3f}, chi2 spectroscopy {s['chi2_spec']:.0f}, Stark {s['chi2_stark']:.1f}; spectroscopy alone:",
+      {k: (round(v["center"], 3), round(v["kappa"], 3), round(v["kappa_err"], 3)) for k, v in c["spectroscopy_alone"].items()})
 for lv, e in OUT["thresholds"].items():
-    a0, a3 = e["floor_0.0"], e["floor_0.3"]
+    a0, a3, o = e["floor_0.0"], e["floor_0.3"], e["other_photon_numbers"]
     print(f"criterion {lv}: {e['n_points']} offsets; no floor chi2 fixed {a0['fixed']['chi2']:.0f}/{a0['fixed']['dof']} free {a0['free']['chi2']:.0f}/{a0['free']['dof']} "
-          f"flat {a0['fixed']['chi2_flat']:.0f}/{a0['fixed']['dof_flat']}; floor 0.3: {a3['fixed']['chi2']:.1f}/{a3['fixed']['dof']}, {a3['free']['chi2']:.1f}/{a3['free']['dof']}, "
-          f"flat {a3['fixed']['chi2_flat']:.0f}; shift {a3['shift_from_g']:+.3f}+-{a3['shift_err']:.3f} MHz vs Kerr {a3['kerr_shift']:+.3f}; "
-          f"exact {a3['exact_shift']:+.3f}; n_th {a3['n_th_fixed']:.0f} (free {a3['n_th_free']:.0f})")
-m = OUT["margin_db"]
-print(f"margin at readout: model {m['model']:.1f} dB, interpolated {m['interpolated']:.1f} dB; n at x1: {OUT['n_at_readout']['low_power']:.0f} (low power), "
-      f"{OUT['n_at_readout']['on_shifted_resonance']:.0f} (shifted); Kerr {1e3 * kerr:.3f} kHz/photon (with counter-rotating {1e3 * K_CR:.3f}, formula {1e3 * kerr_formula:.3f}; g_rwa {PULL['g_rwa']:.1f}); kappa job4 {OUT['kappa_job4_reference']:.3f}")
-for a, e in OUT["residual"]["per_amp"].items():
-    c, dk = e["fits_S"]["cascade"], e["fits_S"]["dark"]
-    print(f"a={a}: return time {e['return_time_us']:.0f}+-{e['return_time_err']:.0f} us = {e['return_over_T1']:.2f}+-{e['return_over_T1_err']:.2f} T1; "
-          f"p_e max {e['p_e_max']:.2f} at {e['p_e_max_at']:.0f} us; S-fit cascade j={c['j']} chi2 {c['chi2']:.0f}/{c['dof']}, "
-          f"pi-immune tau {dk['tau_us']:.0f} chi2 {dk['chi2']:.0f}/{dk['dof']}")
-print("harmonic H_j:", {j: round(v, 2) for j, v in OUT["harmonic"].items()})
-print("level pulls, ladder formula (MHz from f_g):", {k: round(v, 2) for k, v in pulls.items()})
+          f"flat {a0['fixed']['chi2_flat']:.0f}/{a0['fixed']['dof_flat']}; floor 0.3: {a3['fixed']['chi2']:.1f}/{a3['fixed']['dof']}, free {a3['free']['chi2']:.1f}/{a3['free']['dof']} "
+          f"(kappa {a3['free']['kappa']:.3f}), flat {a3['fixed']['chi2_flat']:.0f}, steady-state photons {o['steady_state']['chi2']:.0f}, photons at the end {o['end_of_pulse']['chi2']:.0f}; "
+          f"shift {a3['shift_from_g']:+.3f}+-{a3['shift_err']:.3f} MHz, full transmon {a3['exact_shift']:+.3f}, K n {a3['kerr_shift']:+.3f}; "
+          f"n_th {a3['n_th_fixed']:.0f} = {a3['n_th_fixed'] / OUT['n_crit']:.1f} n_crit (free {a3['n_th_free']:.0f}), spread over offsets {100 * e['n_th_spread']:.0f}%; "
+          f"margin model {e['margin_db']['model']:.2f} dB, interpolated {e['margin_db']['interpolated']:.2f} dB")
+print(f"readout - f_g {OUT['readout_minus_fg_mhz']:+.3f} MHz; photons at a = 1: {OUT['n_at_readout']['low_power']:.0f} = {OUT['n_at_readout']['low_power'] / OUT['n_crit']:.1f} n_crit, "
+      f"{OUT['n_at_readout']['on_shifted_resonance']:.0f} with the resonance shifted as at threshold; K {1e3 * kerr:.3f} kHz/photon (counter-rotating {1e3 * K_CR:.3f}, formula {1e3 * kerr_formula:.3f}; g_rwa {PULL['g_rwa']:.1f})")
 print(f"full transmon: E_J/E_C {TL['ej_over_ec']:.1f}, g {TL['g']:.1f} MHz (ladder {OUT['g_mhz_ladder']:.1f}), n_crit {TL['n_crit']:.0f} "
       f"(ladder {OUT['n_crit_ladder']:.0f}, 1-2 {TL['n_crit_12']:.0f}); pulls", {k: (round(v['min'], 2), round(v['max'], 2)) for k, v in OUT['level_pulls_mhz'].items()},
       "charge dispersion", [round(x, 2) for x in TL["charge_dispersion_mhz"]])
-print("margin by criterion (dB):", {k: (round(v["model"], 1), round(v["interpolated"], 1)) for k, v in OUT["margin_db_by_criterion"].items()},
-      f"readout - f_g {OUT['readout_minus_fg_mhz']:+.3f} MHz")
+print("level pulls, ladder formula (MHz from f_g):", {k: round(v, 2) for k, v in pulls.items()})
+print("T1 (us), floor tied to the |g> reading:", {k: f"{v['T']:.1f}+-{v['err']:.1f} (chi2 {v['chi2']:.1f}/{v['dof']}; saved {v['saved_free_floor']['T']:.1f}; "
+      f"largest miss {v['largest_miss']['in_counting_errors']:+.1f} errors at {v['largest_miss']['delay_us']} us)" for k, v in OUT["T1"].items()},
+      f"weighted mean {OUT['T1_day_mean']['T']:.1f}+-{OUT['T1_day_mean']['err']:.1f} (chi2 {OUT['T1_day_mean']['chi2']:.1f}/{OUT['T1_day_mean']['dof']})")
+for a, e in OUT["residual"]["per_amp"].items():
+    c, dk = e["fits_S"]["cascade"], e["fits_S"]["dark"]
+    print(f"a={a}: return time {e['return_time_us']:.0f}+-{e['return_time_err']:.0f} us = {e['return_over_T1']:.2f}+-{e['return_over_T1_err']:.2f} T1; "
+          f"p_e max {e['p_e_max']:.2f}+-{e['p_e_max_err']:.2f} at {e['p_e_max_at']:.0f} us; one-level cascade j={c['j']} p_e max {c['p_e_max']:.2f} chi2 {c['chi2']:.0f}/{c['dof']}, "
+          f"pi-immune tau {dk['tau_us']:.0f} chi2 {dk['chi2']:.0f}/{dk['dof']}")
+print("harmonic H_j:", {j: round(v, 2) for j, v in OUT["harmonic"].items()})
+for e in OUT["any_start"]:
+    print(f"cascade from any mixture of levels, T1 {e['T1']:.0f}, upper levels read {e['upper']:.2f}" + (f", without {e['without_us']} us" if e["without_us"] else "")
+          + f": chi2 {e['chi2']:.0f} for {e['n_points']} points (by delay {np.round(e['chi2_by_delay']).astype(int).tolist()}), "
+          f"p {e['p']:.3f}, p_e max {e['p_e_max']:.2f}, mean start {e['mean_start']:.1f}, p_e {np.round(e['p_e'], 2).tolist()}")
+print("  measured p_e", np.round(p_e, 2).tolist(), "+-", np.round(ee, 2).tolist())
+c = OUT["cascade_from_100us"]
+print(f"cascade from the 100 us state at t = {np.round(c['t']).tolist()}: measured p_e {np.round(c['measured_p_e'], 2).tolist()}, p_>e {np.round(c['measured_p_above_e'], 2).tolist()};",
+      {r["start"]: (np.round(r["p_e"], 2).tolist(), np.round(r["p_above_e"], 2).tolist()) for r in c["rows"]})
+for tag, fits in OUT["extended_cascade"].items():
+    print(f"changed cascades at a={res['amps'][-1]} ({tag}; j, x, error, T1, chi2):",
+          {k: (f["j"], round(f["x"], 2), round(f["x_err"], 2), round(f["T1"]), round(f["chi2"], 1)) for k, f in fits.items()})
 for n, e in OUT["spectroscopy"].items():
     print(f"{n}: f_x-f_g {e['f_x_minus_fg']:+.2f}+-{e['f_x_err']:.2f}; p_x {e['p_x']:.2f}+-{e['p_x_err']:.2f} vs p_>e {e['residual_p_above_e']:.2f}+-{e['residual_p_above_e_err']:.2f}; "
           f"p_e {e['p_e']:.2f}+-{e['p_e_err']:.2f} vs {e['residual_p_e']:.2f}+-{e['residual_p_e_err']:.2f}; chi2 mix {e['chi2_mixture']:.0f} single {e['chi2_single']:.0f}")
-c = OUT["cascade_from_100us"]
-print("cascade from 100 us:", [(round(r["f_x"], 2), round(r["share_level2"], 2), round(r["p_e_peak"], 2), round(r["after_us"])) for r in c["rows"]],
-      "measured p_e", [round(v, 2) for v in c["measured_p_e_later"]], "p_>e", [round(v, 2) for v in c["measured_p_above_e_later"]])
 f = OUT["fdecay"]
 print(f"f decay: anharm {f['anharm_mhz']:.1f} MHz, pf0 {f['pf0']:.3f}, G_f T1 {f['G_f_T1']:.2f}+-{f['G_f_T1_err']:.2f}, beta {f['beta']:.2f}+-{f['beta_err']:.2f}, "
       f"h_f {f['h_f']:.3f}+-{f['h_f_err']:.3f} vs h {f['h_fit']:.3f}; chi2 {f['chi2_free']:.0f}/{f['dof_free']} vs cascade {f['chi2_cascade']:.0f}/{f['dof_cascade']}; "

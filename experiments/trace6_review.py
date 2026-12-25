@@ -23,8 +23,8 @@
     Where does g start to read as excited (rise 0.1 and 0.25 above prepared g)? This measures the margin above the
     calibrated readout directly, with no fit across offsets. The onset is also given in dBm.
     A weak |g> resonator spectroscopy (+-2 MHz) gives the resonance and kappa on this cooldown, so the onset can be
-    compared with 12-02 (readout 0.09 MHz below the |g> resonance, onset 2.5 dB above -36.7 dBm, kappa 0.59 MHz), where
-    the photon number at fixed power scales as 1 / (kappa^2 / 4 + detuning^2).
+    compared with 12-02 (readout 0.08 MHz below the |g> resonance, onset 2.5 dB above -36.7 dBm, kappa 0.31 MHz) through
+    the photon number that a 2 us pulse of that power reaches (trace_common.photons).
 T1 without a pulse is measured twice: before any strong pulse and after all of them (as on 12-02, where T1 followed
 the pulses). If the two agree within 2 sigma they are pooled; otherwise (T1_DRIFT: the pulses changed T1 over the
 job, not just after each pulse) the later one is used, since it saw the same pulse history as the swap reads.
@@ -44,6 +44,11 @@ Decision rules, fixed before the run (r = T1 / T1e from one fit over both waits 
                   E_NORMAL  fast is excluded; of bypass, upper, upper3, every model within 9 in chi2 of the best is named
                             (BYPASS, SLOW_UPPER, SLOW_UPPER3, joined by + when more than one survives)
                   UNCLEAR   UNRESOLVED, with the models within 9 of the best
+
+Note of 2026-12-25: the numbers quoted from 12-02 (r = 2.1, the |e> deficit) are those of the first analysis, with T1 = 91 us
+and a cascade that starts from one level. The corrected analysis (README, Corrections) does not establish that deficit: a
+cascade from several levels comes close to the data. DEFICIT below still compares with a cascade from one level. The rules and
+models are kept as they were fixed before the run.
 """
 import numpy as np
 import common
@@ -68,7 +73,7 @@ T1_RESET_NS = 500_000
 REF_SHOTS = 300
 MIN_WAIT_US = 0.016
 LEVELS = (0.1, 0.25)
-R_FAST = 2.0                                                # the 12-02 residual fits r = 2.10 +- 0.21
+R_FAST = 2.0                                                # first analysis of the 12-02 residual: r = 2.10 +- 0.21
 KINDS = ("fast", "bypass", "upper", "upper3")
 NAMES = {"fast": "FAST_E", "bypass": "BYPASS", "upper": "SLOW_UPPER", "upper3": "SLOW_UPPER3"}
 LOWERS = {"fast": lambda x: x > 1, "bypass": lambda x: x < 1, "upper": lambda x: x < 1, "upper3": lambda x: x < 1}
@@ -303,7 +308,7 @@ def analyse(data, qubit, out_dir, n_boot=300, seed=763):
     t1_fits = {}
     for tag in ("t1", "t1_end"):
         yy = np.array([P[(tag, t)] for t in T1_DELAYS_US])
-        t1_fits[tag] = dict(tc.exp_fit(T1_DELAYS_US, yy, tc.binom_err(yy, T1_SHOTS), t0=60), e_like=yy.tolist())
+        t1_fits[tag] = dict(tc.exp_fit(T1_DELAYS_US, yy, tc.binom_err(yy, T1_SHOTS), b, tc.binom_err(b, 1.5 * REF_SHOTS)), e_like=yy.tolist())
     a_, z_ = t1_fits["t1"], t1_fits["t1_end"]
     if z_["T"] != z_["T"]:
         report.update(code="NO_T1", message="the T1 fit after the pulses failed, so nothing can be compared with it")
@@ -311,7 +316,7 @@ def analyse(data, qubit, out_dir, n_boot=300, seed=763):
     drift = (z_["T"] - a_["T"]) / np.hypot(a_["err"], z_["err"]) if a_["T"] == a_["T"] else float("nan")
     if abs(drift) < 2:
         yy = np.concatenate((a_["e_like"], z_["e_like"]))
-        pooled = tc.exp_fit(np.tile(T1_DELAYS_US, 2), yy, tc.binom_err(yy, T1_SHOTS), t0=60)
+        pooled = tc.exp_fit(np.tile(T1_DELAYS_US, 2), yy, tc.binom_err(yy, T1_SHOTS), b, tc.binom_err(b, 1.5 * REF_SHOTS))
         T1, T1e_ref, t1_used = pooled["T"], pooled["err"], "pooled"
     else:
         T1, T1e_ref, t1_used = z_["T"], z_["err"], "end"
@@ -319,9 +324,9 @@ def analyse(data, qubit, out_dir, n_boot=300, seed=763):
                         verdict="T1_STABLE" if abs(drift) < 2 else "T1_DRIFT", delays_us=list(T1_DELAYS_US),
                         before=t1_fits["t1"], after=t1_fits["t1_end"])
 
-    # weak |g> spectroscopy: the resonance and kappa on this cooldown
+    # weak |g> spectroscopy with the readout pulse: the resonance and kappa on this cooldown
     z = np.array([np.mean(block[("spec", f)][0]) + 1j * np.mean(block[("spec", f)][1]) for f in SPEC_OFFSETS_MHZ])
-    spec = tc.fit_notch(SPEC_OFFSETS_MHZ, z)
+    spec = tc.fit_notch(SPEC_OFFSETS_MHZ, z, qubit.resonator.operations["readout"].length * 1e-3)
     report["spectroscopy"] = dict(offsets_mhz=list(SPEC_OFFSETS_MHZ), abs_z=np.abs(z).tolist(),
                                   center_mhz=spec["center"], center_err=spec["center_err"], kappa_mhz=spec["kappa"],
                                   kappa_err=spec["kappa_err"], readout_minus_resonance_mhz=-spec["center"])

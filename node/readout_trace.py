@@ -188,9 +188,7 @@ def execute_qua_program(node: QualibrationNode[Parameters, Quam]):
 def load_data(node: QualibrationNode[Parameters, Quam]):
     """Load a saved run folder; the new analysis goes into a subfolder so the original report stays as it was."""
     exp = node.parameters.experiment
-    qubit = node.machine.qubits[node.parameters.qubits[0]]
-    profiles.apply(qubit.name)
-    profiles.prepare(qubit)
+    _, qubit = common.load_machine(node.parameters.qubits[0])      # for Q6 the saved Qolab Start state, not the current one
     if exp == "fdecay":
         hg.prepare(qubit)
     else:

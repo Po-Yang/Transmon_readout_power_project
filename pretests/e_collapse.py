@@ -13,7 +13,7 @@ import pathlib, sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "experiments"))
 import common
 
-KAPPA_MHZ = 0.59                 # Q6 linewidth, from the 02a fit of 2026-10-07
+KAPPA_MHZ = 0.59                 # Q6 linewidth used in this run, from the 02a fit of 2026-10-07; corrected value 0.31 (README)
 OFFSETS_MHZ = (-1.1, -0.825, -0.55, -0.275, 0.0, 0.275, 0.55)
 AMPS = (1, 1.3, 1.7, 2.2, 2.9, 3.8, 5, 6.8)  # x6.8 is -20 dBm, the agreed top
 N_SHOTS = 150
