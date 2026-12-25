@@ -201,7 +201,7 @@ def fig3():
         a_.plot(tt, c["R0"] * p[1], "--", color=ORANGE, lw=1, label="cascade, $p_e$")
         a_.plot(tt, d["R0"] * np.exp(-tt / d["tau_us"]), "-", color=AQUA, lw=1, label="$\\pi$-immune level")
         if a == A[-1]:                                                 # the cascade with a spread of starting levels, same T1
-            m = NUM["any_start"][0]["curve"]
+            m = NUM["any_start"]["Q6"]["ladder"]["curve"]
             a_.plot(m["t_us"], m["p_above_e"], ":", color=BLUE, lw=1.2)
             a_.plot(m["t_us"], m["p_e"], ":", color=ORANGE, lw=1.2)
             dotted, = a_.plot([], [], ":", color=INK2, lw=1.2)

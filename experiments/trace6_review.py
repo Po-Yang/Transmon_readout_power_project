@@ -46,9 +46,9 @@ Decision rules, fixed before the run (r = T1 / T1e from one fit over both waits 
                   UNCLEAR   UNRESOLVED, with the models within 9 of the best
 
 Note of 2026-12-25: the numbers quoted from 12-02 (r = 2.1, the |e> deficit) are those of the first analysis, with T1 = 91 us
-and a cascade that starts from one level. The corrected analysis (README, Corrections) does not establish that deficit: a
-cascade from several levels comes close to the data. DEFICIT below still compares with a cascade from one level. The rules and
-models are kept as they were fixed before the run.
+and a cascade that starts from one level. For a cascade from several levels the deficit rests on a single delay, 160 us
+(README, Corrections). DEFICIT and the pathway below still compare with a cascade from one level: paper/reanalysis.py has the
+comparison with several (any_start). The rules and models are kept as they were fixed before the run.
 """
 import numpy as np
 import common

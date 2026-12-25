@@ -7,7 +7,7 @@ Writes out/analysis/paper_numbers.json and prints a summary.
 import json, pathlib, sys, tempfile
 import numpy as np
 from scipy.linalg import expm
-from scipy.optimize import least_squares, nnls
+from scipy.optimize import least_squares, minimize, nnls
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "experiments"))
@@ -257,39 +257,49 @@ def fit_S(S0, S1):
 LEVELS = 13                                                       # levels 0 to 12
 
 
-def ladder(T, times):
-    """Populations [time, level, starting level] of a ladder in which level k decays to k - 1 at the rate k / T."""
-    G = np.zeros((LEVELS, LEVELS))
-    for k in range(1, LEVELS):
-        G[k, k] -= k / T; G[k - 1, k] += k / T
-    return np.array([expm(G * u) for u in times])
+def fit_any_start(t, S0, S1, b, h, T1, T1_err, kind="ladder", without=None):
+    """Cascade from any mixture of starting levels: plain ("ladder"), or with one rate changed by a factor x (trace6_review.generator).
 
+    Non-negative least squares gives the shares of the starting levels. b, h and T1 vary within their errors. The levels above
+    |e> read between h and 1, because a prepared |f> reads higher than |e>. without: a delay (us) left out of the fit.
+    p_e, p_e_max and curve are the reads of the model converted like the measured ones, with every upper level reading h."""
+    keep = np.asarray(t) != without
+    t, y = np.asarray(t, float)[keep], np.concatenate((np.asarray(S0)[keep], np.asarray(S1)[keep]))
+    s, sb, sh = tc.binom_err(y, NS), tc.binom_err(b, REF_N), tc.binom_err(h, REF_N)
+    changed = kind != "ladder"
+    lo, hi = (0.0, 1.0) if kind == "bypass" else (0.03, 20.0)
 
-def fit_any_start(S0, S1, T, upper, without=None, n_sim=300):
-    """Cascade at rates k / T with any mixture of starting levels (a convex problem, solved by non-negative least squares).
-    upper: excited-like fraction of the levels above |e>. without: a delay (us) left out of the fit. p: share of data sets
-    simulated from this fit, with counting noise only, that fit worse than the measured one."""
-    y = np.concatenate((S0, S1)); s = tc.binom_err(y, NS)
-    if without is not None:
-        s = np.where(np.tile(t, 2) == without, 1e3, s)
-    pop = ladder(T, t)
-    pg, pe, ph = pop[:, 0], pop[:, 1], pop[:, 2:].sum(axis=1)
-    A = np.concatenate((b * pg + h * pe + upper * ph, h * pg + b * pe + upper * ph))
-    big = 1e4                                                     # weight of the constraint that the starting shares add to 1
-    M = np.vstack((A / s[:, None], big * np.ones(LEVELS)))
+    def reads_of(pop, bb, hh, up):
+        """Excited-like fraction without and with the pi pulse, one block of delays each, per starting level."""
+        pg, pe, ph = pop[:, 0], pop[:, 1], pop[:, 2:].sum(axis=1)
+        return np.concatenate((bb * pg + hh * pe + up * ph, hh * pg + bb * pe + up * ph))
 
-    def solve(data):
-        w = nnls(M, np.concatenate((data / s, [big])), maxiter=40000)[0]
-        return w, float(np.sum(((A @ w - data) / s) ** 2))
-    w, chi2 = solve(y)
-    m = A @ w
+    def solve(p):
+        bb, hh, T = b + sb * p[0], h + sh * p[1], max(T1 + T1_err * p[2], 5.0)
+        up = hh + (1 - hh) * np.clip(p[3], 0, 1)
+        x = float(np.clip(p[4] if kind == "bypass" else np.exp(p[4]), lo, hi)) if changed else 1.0
+        G = j6.generator(LEVELS - 1, T, x, kind)
+        A = reads_of(expm(G[None] * t[:, None, None]), bb, hh, up)    # expm: [delay, level, starting level]
+        big = 1e4                                                 # weight of the constraint that the shares add to 1
+        w = nnls(np.vstack((A / s[:, None], big * np.ones(LEVELS))), np.append(y / s, big), maxiter=40000)[0]
+        pull = (A @ w - y) / s
+        return float(np.sum(pull ** 2) + np.sum(np.square(p[:3]))), dict(G=G, w=w, pull=pull, T1=T, x=x, levels=(bb, hh, float(up)))
+
+    best = None
+    for x0 in {"ladder": (None,), "bypass": (0.95, 0.8)}.get(kind, (np.log(0.5), np.log(2.0))):
+        p0 = np.array([0.0, 0.0, 0.0, 0.5] + ([x0] if changed else []))
+        steps = np.diag([0.6, 0.6, 0.6, 0.4] + ([-0.1 if kind == "bypass" else 0.4] if changed else []))
+        r = minimize(lambda p: solve(p)[0], p0, method="Nelder-Mead",
+                     options=dict(maxfev=900, xatol=2e-3, fatol=5e-3, initial_simplex=np.vstack((p0, p0 + steps))))
+        if best is None or r.fun < best.fun:
+            best = r
+    chi2, m = solve(best.x)
     fine = np.geomspace(t[0], t[-1], 120)
-    curve = ladder(T, fine) @ w
-    sim = [solve(rng.binomial(NS, np.clip(m, 0, 1)) / NS)[1] for _ in range(n_sim)]
-    return dict(T1=float(T), upper=float(upper), without_us=without, chi2=chi2, n_points=len(y) - (0 if without is None else 2),
-                p=float(np.mean(np.array(sim) >= chi2)), chi2_by_delay=(((m - y) / s) ** 2).reshape(2, -1).sum(axis=0).tolist(),
-                start=w.tolist(), mean_start=float(w @ np.arange(LEVELS)), p_e=(pe @ w).tolist(),
-                p_e_max=float(curve[:, 1].max()), curve=dict(t_us=fine.tolist(), p_e=curve[:, 1].tolist(), p_above_e=curve[:, 2:].sum(axis=1).tolist()))
+    as_measured = lambda times: (h - (reads_of(expm(m["G"][None] * times[:, None, None]), *m["levels"]) @ m["w"]).reshape(2, -1)) / (h - b)
+    p_g, p_e = as_measured(fine)
+    return dict(chi2=chi2, n_points=len(y), x=m["x"], T1=float(m["T1"]), upper=m["levels"][2], start=m["w"].tolist(),
+                chi2_by_delay=(m["pull"] ** 2).reshape(2, -1).sum(axis=0).tolist(), p_e=as_measured(t)[1].tolist(), p_e_max=float(p_e.max()),
+                curve=dict(t_us=fine.tolist(), p_e=p_e.tolist(), p_above_e=(1 - p_g - p_e).tolist()))
 
 
 def return_time(S0):
@@ -317,9 +327,14 @@ OUT["harmonic"] = {j: float(sum(1 / k for k in range(1, j + 1))) for j in range(
 # a = 6.8: cascades with a spread of starting levels, and cascades with one changed rate (the fits of trace6_review)
 top = res["per_amp"][str(res["amps"][-1])]
 S0, S1 = np.array(top["S0"]), np.array(top["S1"])
-OUT["any_start"] = [fit_any_start(S0, S1, T, up, w) for T in (T1, OUT["T1_day_mean"]["T"]) for up in (h, 0.98) for w in (None, 160)]
-for e in OUT["any_start"][1:]:
-    del e["curve"]                                                # the figure draws the first one: this run's T1, upper levels read like |e>
+q2 = json.loads((common.out_root("q2") / "trace6_review/run_20261215_151308/report.json").read_text())
+sets = {"Q6": (t, S0, S1, b, h, T1, T1e, None), "Q6 without 160 us": (t, S0, S1, b, h, T1, T1e, 160),
+        "q2": (*(q2["residual"][k] for k in ("delays_us", "S0", "S1")), q2["b"], q2["h"], q2["T1"]["T"], q2["T1"]["err"], None)}
+OUT["any_start"] = {n: {kind: fit_any_start(*d[:-1], kind, d[-1]) for kind in ("ladder",) + j6.KINDS} for n, d in sets.items()}
+for n, fits in OUT["any_start"].items():
+    for kind, e in fits.items():
+        if (n, kind) != ("Q6", "ladder"):
+            del e["curve"]                                        # the figure draws the plain cascade on Q6
 assert (j3.N_SHOTS, j3.REF_SHOTS) == (j6.RES_SHOTS, j6.REF_SHOTS), "trace6 fits assume the shot counts of trace3"
 ext = {}
 for t1_err, tag in ((T1e, "T1_within_error"), (0.5, "T1_fixed")):
@@ -436,10 +451,10 @@ for a, e in OUT["residual"]["per_amp"].items():
           f"p_e max {e['p_e_max']:.2f}+-{e['p_e_max_err']:.2f} at {e['p_e_max_at']:.0f} us; one-level cascade j={c['j']} p_e max {c['p_e_max']:.2f} chi2 {c['chi2']:.0f}/{c['dof']}, "
           f"pi-immune tau {dk['tau_us']:.0f} chi2 {dk['chi2']:.0f}/{dk['dof']}")
 print("harmonic H_j:", {j: round(v, 2) for j, v in OUT["harmonic"].items()})
-for e in OUT["any_start"]:
-    print(f"cascade from any mixture of levels, T1 {e['T1']:.0f}, upper levels read {e['upper']:.2f}" + (f", without {e['without_us']} us" if e["without_us"] else "")
-          + f": chi2 {e['chi2']:.0f} for {e['n_points']} points (by delay {np.round(e['chi2_by_delay']).astype(int).tolist()}), "
-          f"p {e['p']:.3f}, p_e max {e['p_e_max']:.2f}, mean start {e['mean_start']:.1f}, p_e {np.round(e['p_e'], 2).tolist()}")
+for n, fits in OUT["any_start"].items():
+    print(f"cascade from any mixture of levels, {n} ({fits['ladder']['n_points']} points): " + ", ".join(
+        f"{kind} chi2 {e['chi2']:.1f}" + (f" (x {e['x']:.2f})" if kind != "ladder" else f" (T1 {e['T1']:.0f}, p_e max {e['p_e_max']:.2f})") for kind, e in fits.items()))
+    print(f"  plain cascade: p_e {np.round(fits['ladder']['p_e'], 2).tolist()}, chi2 by delay {np.round(fits['ladder']['chi2_by_delay']).astype(int).tolist()}")
 print("  measured p_e", np.round(p_e, 2).tolist(), "+-", np.round(ee, 2).tolist())
 c = OUT["cascade_from_100us"]
 print(f"cascade from the 100 us state at t = {np.round(c['t']).tolist()}: measured p_e {np.round(c['measured_p_e'], 2).tolist()}, p_>e {np.round(c['measured_p_above_e'], 2).tolist()};",

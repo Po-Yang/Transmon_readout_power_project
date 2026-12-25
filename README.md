@@ -16,10 +16,12 @@ These are the corrected results of 2026-12-25; [Corrections](#corrections-2026-1
   1000 to 1250 photons in linear-response units, about 3.7 n_crit. This is the largest number the 2 µs pulse builds up.
   At the readout frequency the onset lies 2.5 dB above the calibrated readout. The threshold for 50 % excitation does not
   follow this rule.
-- **Return to |g⟩.** After a pulse at the power limit, the excitation takes 168 ± 12 µs on average to return to |g⟩
-  (2.3 ± 0.4 T1). The |e⟩ share peaks at 0.20 ± 0.04. A cascade down the levels predicts 0.35 if it starts from one level
-  and about 0.27 if it starts from several. No model tested fits within counting errors, so this run cannot tell a plain
-  cascade from a faster |e⟩ decay or a path around |e⟩.
+- **Return to |g⟩.** After a pulse at the power limit, the excitation takes 168 ± 12 µs on average to return to |g⟩.
+  This is 2.3 ± 0.4 T1, the time a plain cascade needs from about the fifth level. The |e⟩ share peaks at 0.20 ± 0.04; a
+  cascade predicts 0.35 if it starts from one level and 0.24 if it starts from several. A faster |e⟩ decay, a path around
+  |e⟩, or slower upper levels fit better (χ² 20 to 29 for 18 points, against 41), but this rests on a single delay,
+  160 µs. Without it, the plain cascade from several levels fits within counting errors (χ² 18 for 16 points), so this run
+  does not decide between them.
 - **Spectrum.** From 100 µs after the pulse, the resonator spectrum is consistent with a population in higher levels: the
   weight of the second dip matches the independently measured population. At 10 µs, a single shifted dip fits better.
 
@@ -51,10 +53,11 @@ several levels.
 | onset of the excitation | 650 photons, 2.2 n_crit | 1150 photons, 3.7 n_crit |
 | onset above the calibrated readout | 2.5 dB | 2.5 dB |
 | mean return time (168 µs) | 1.85 ± 0.25 T1 | 2.3 ± 0.4 T1 |
-| peak \|e⟩ share, measured and from a cascade | 0.20 and 0.36 | 0.20 and 0.27–0.35 |
+| peak \|e⟩ share, measured and from a cascade | 0.20 and 0.36 | 0.20 and 0.24–0.35 |
 
-The claim that |e⟩ collects too little of the population is withdrawn. Two conclusions stand: the onset follows the photon
-number and lies 2.5 dB above the readout, and from 100 µs on the spectrum is consistent with a population in higher levels.
+The claim that |e⟩ collects too little of the population is withdrawn: what remains of the evidence rests on one delay. Two
+conclusions stand: the onset follows the photon number and lies 2.5 dB above the readout, and from 100 µs on the spectrum is
+consistent with a population in higher levels.
 In neither version does the 50 % threshold follow the photon number, or a sum of two dips fit the spectrum at 10 µs best.
 
 The raw data and the pulse sequences are unchanged. Each `report.json` in `out/` keeps the values reported at the time of
@@ -98,7 +101,8 @@ The paper's data are from Q6 on Qolab Start. From 2026-12-15 the default qubit i
 strong pulse is 2 µs long on both qubits. Tests take `--qubit=Q6` or `--qubit=q2`.
 
 Runs on q2 (2026-12-15, 233 s of testbed time in all): `review` is valid and finds no faster |e⟩ decay after the pulse
-(T1e 37 ± 4 µs against T1 38 ± 4 µs; used in Appendix B of the paper). In `calib`, T1 (45 ± 5 µs) is valid, but the 2 µs
+(T1e 37 ± 4 µs against T1 38 ± 4 µs; used in Appendix B of the paper). Its `BYPASS` verdict compares with a cascade from one
+level and does not hold for a cascade from several. In `calib`, T1 (45 ± 5 µs) is valid, but the 2 µs
 probe is too short to resolve the resonator line of q2, so its linewidth and photon number are not, and `stark` and
 `thresholds` would need a new calibration first. The `fdecay` run is not valid either: its e–f pulse acted as a
 g–e π pulse (the qubit stays in |g⟩ at every delay, and the fitted e–f π amplitude equals that of x180), probably
