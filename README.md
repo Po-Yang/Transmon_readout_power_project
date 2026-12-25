@@ -14,8 +14,8 @@ These are the corrected results of 2026-12-25; [Corrections](#corrections-2026-1
 
 - **Threshold.** The excitation sets in at nearly the same resonator photon number for all seven drive frequencies:
   1000 to 1250 photons in linear-response units, about 3.7 n_crit. This is the largest number the 2 µs pulse builds up.
-  At the readout frequency the onset lies 2.5 dB above the calibrated readout. The threshold for 50 % excitation no
-  longer follows this rule.
+  At the readout frequency the onset lies 2.5 dB above the calibrated readout. The threshold for 50 % excitation does not
+  follow this rule.
 - **Return to |g⟩.** After a pulse at the power limit, the excitation takes 168 ± 12 µs on average to return to |g⟩
   (2.3 ± 0.4 T1). The |e⟩ share peaks at 0.20 ± 0.04. A cascade down the levels predicts 0.35 if it starts from one level
   and about 0.27 if it starts from several. No model tested fits within counting errors, so this run cannot tell a plain
@@ -53,7 +53,9 @@ several levels.
 | mean return time (168 µs) | 1.85 ± 0.25 T1 | 2.3 ± 0.4 T1 |
 | peak \|e⟩ share, measured and from a cascade | 0.20 and 0.36 | 0.20 and 0.27–0.35 |
 
-The claim that |e⟩ collects too little of the population is withdrawn. The other conclusions stand.
+The claim that |e⟩ collects too little of the population is withdrawn. Two conclusions stand: the onset follows the photon
+number and lies 2.5 dB above the readout, and from 100 µs on the spectrum is consistent with a population in higher levels.
+In neither version does the 50 % threshold follow the photon number, or a sum of two dips fit the spectrum at 10 µs best.
 
 The raw data and the pulse sequences are unchanged. Each `report.json` in `out/` keeps the values reported at the time of
 the run, and `pretests/` keep the old linewidth they were run with.
